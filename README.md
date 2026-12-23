@@ -34,12 +34,17 @@ Zwischenablage: Die Werkbank liest sie beim Klick auf „Ergebnis einfügen“. 
 
 **Umstieg von 3.0:** Es braucht kein eigenes KI-Projekt mit Regeln mehr, der Prompt bringt alles mit. Den Ordner `kontext` mit hochladen. Projekte, die schon getestet werden, nach *Testen* ziehen. Listen und Spalten bleiben gleich.
 
-**Adresse der Kontext-Dateien:** *Bausteine → Verbindungen*. Voreingestellt ist GitHub, Zweig `entwurf-4.0`; nach dem Zusammenführen in `main` in `werkbank-core.js` (`kontext.basis`, `kontext.kit`) auf `main` umstellen.
+**Adresse der Kontext-Dateien:** *Bausteine → Verbindungen*. Voreingestellt ist dieser Ordner auf GitHub, Zweig `main`. Der Standard steht in `werkbank-core.js` (`kontext.basis`, `kontext.kit`).
 
 ## Ausprobieren
 
 `SiteAssets/` über einen kleinen Webserver öffnen, zum Beispiel `python3 -m http.server -d SiteAssets`.
 `index.html` ist die Werkbank, `projekte.html` die Intranet-Seite. Beides läuft mit Demo-Daten im Browser.
+
+## Als GitHub-Seite
+
+`index.html` im Hauptordner ist die Startseite. Einschalten unter *Settings → Pages → Deploy from a branch → main, /(root)*. Danach läuft die Werkbank unter `https://elschmoko.github.io/Werkbank/`, mit Demo-Daten: Was dort eingetragen wird, bleibt im eigenen Browser.
+`.nojekyll` gehört dazu, sonst liefert GitHub die Kontext-Dateien nicht als Markdown aus.
 
 ## In SharePoint
 

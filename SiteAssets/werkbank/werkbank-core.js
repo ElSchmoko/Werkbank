@@ -6,7 +6,7 @@
   'use strict';
   var WB = W.WB = W.WB || {};
   var M = WB.method;
-  WB.version = '4.4.0-entwurf';
+  WB.version = '4.4.0';
 
   /* ------------------------------------------------------------------ Konfiguration */
   var C = WB.config = Object.assign({
@@ -20,7 +20,7 @@
     look: 'karton',           /* karton | klar | papier */
     bilder: 'SiteAssets/werkbank/bilder',  /* Ordner für Bildschirmfotos, auf der Website der Werkbank */
     /* Woher die Prompts auf die Kontext-Dateien verweisen. basis enthält die Ordner kontext/ und klar/, kit liefert klar.css und klar.js so, dass ein Prototyp sie laden kann. */
-    kontext: {basis: 'https://raw.githubusercontent.com/ElSchmoko/werkbank/entwurf-4.0/SiteAssets/', kit: 'https://cdn.jsdelivr.net/gh/ElSchmoko/werkbank@entwurf-4.0/SiteAssets/klar/2.0/'},
+    kontext: {basis: 'https://raw.githubusercontent.com/ElSchmoko/Werkbank/main/SiteAssets/', kit: 'https://cdn.jsdelivr.net/gh/ElSchmoko/Werkbank@main/SiteAssets/klar/2.0/'},
     portalUrl: null           /* Adresse der Projekte-Seite im Intranet, für Links */
   }, W.WERKBANK_CONFIG || {});
   if (W.WERKBANK_CONFIG && W.WERKBANK_CONFIG.lists) C.lists = Object.assign({}, C.lists, W.WERKBANK_CONFIG.lists);
