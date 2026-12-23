@@ -11,12 +11,14 @@ Danach kommen die **Bausteine**: der Kontext, den ein KI-Modell braucht, um in u
 Heraus kommt ein Prompt, der allein trägt und mit jedem Modell funktioniert:
 
 1. Aufgabe
-2. Vorgehen: Dateien lesen, Plan schreiben, auf „Los“ warten, Prototyp bauen, prüfen
-3. Kontext: das Wichtigste je Baustein, dazu der Link zur Datei in [`SiteAssets/kontext`](SiteAssets/kontext)
+2. Vorgehen: kurzer Plan und Prototyp in einer Antwort, dann prüfen
+3. Kontext: das Wichtigste je Baustein, dazu Links zum Nachlesen in [`SiteAssets/kontext`](SiteAssets/kontext)
 4. Prüfpunkte
 5. Der Block, mit dem das Ergebnis zurück in die Werkbank kommt
+6. Die Startdatei als Code: Klar-Kern (CSS) und lauffähiges Grundgerüst
 
-Kann ein Modell keine Links öffnen, lädt „Kontext als Datei“ alles Gewählte in einer Markdown-Datei herunter.
+Das Modell braucht keinen Internetzugriff. „Kontext als Datei“ lädt alle Einzelheiten zum Anhängen herunter.
+Nach Änderungen an `kontext/vorlage/start.html` einmal `sh startdatei.sh` ausführen, sonst bleibt der alte Code im Prompt.
 Menschen und Stunden sind der Vergleichswert: Im Einsatz fragt die Bilanz noch einmal danach und zeigt, wie viele Stunden gespart sind.
 
 | Schritt | Was passiert |
@@ -34,7 +36,7 @@ Zwischenablage: Die Werkbank liest sie beim Klick auf „Ergebnis einfügen“. 
 
 **Umstieg von 3.0:** Es braucht kein eigenes KI-Projekt mit Regeln mehr, der Prompt bringt alles mit. Den Ordner `kontext` mit hochladen. Projekte, die schon getestet werden, nach *Testen* ziehen. Listen und Spalten bleiben gleich.
 
-**Adresse der Kontext-Dateien:** *Bausteine → Verbindungen*. Voreingestellt ist dieser Ordner auf GitHub, Zweig `main`. Der Standard steht in `werkbank-core.js` (`kontext.basis`, `kontext.kit`).
+**Adresse der Kontext-Dateien:** *Bausteine → Verbindungen*. Voreingestellt ist dieser Ordner auf GitHub, Zweig `main`. Der Standard steht in `werkbank-core.js` (`kontext.basis`).
 
 ## Ausprobieren
 

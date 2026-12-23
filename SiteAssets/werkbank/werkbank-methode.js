@@ -1,4 +1,4 @@
-/*! Werkbank – Methode 4.4
+/*! Werkbank – Methode 4.5
  * Die Methode als Daten. Fünf Schritte, eine Frage nach der anderen und der Satz, zu dem die Antworten werden. Dazu die Bausteine: der Kontext, der in jeden Prompt kommt.
  * Wer die Methode ändert, ändert diese Datei.
  */
@@ -7,7 +7,7 @@
   var WB = W.WB = W.WB || {};
 
   WB.method = {
-    version: '4.4',
+    version: '4.5',
 
     /* Besonderheiten: kleine Bausteine, die die Werkbank meist selbst erkennt (muster).
        hilfe = Erklärung für Menschen, offen/klar = Satz im Prompt, je nachdem ob die Frage dazu (check) schon mit Ja beantwortet ist. */
@@ -231,14 +231,14 @@
     gruppen: [{key: 'basis', name: 'Grundlage'}, {key: 'schutz', name: 'Schutz'}, {key: 'rahmen', name: 'Rahmen'}, {key: 'eigen', name: 'Eigene'}],
     kontext: [
       {key: 'design', gruppe: 'basis', name: 'Design', titel: 'Design: Klar 2.0', icon: 'image', datei: 'design.md', aktiv: true, kurz: 'Aussehen, Bausteine und Texte nach Klar',
-        inhalt: ['Alle Oberflächen mit dem Designsystem Klar 2.0: klar.css und klar.js laden, Wurzelelement <div class="kl" data-look="karton">, nur dokumentierte kl-Klassen und Variablen benutzen.', 'Weiße Fläche, Schrift Inter, App-Name groß mit rotem Punkt, darunter eine 2-px-Linie. Rot höchstens einmal pro Bereich.', 'Eine Sache pro Ansicht steht klar im Vordergrund. Wenig Text, Bild vor Wort. Nur greifbare Dinge (Karten, Kacheln, Tasten) haben Kante und Schatten.', 'Keine Verläufe, Emoji, runden Etiketten, Karten in Karten oder zweite Schrift.', 'Texte in der App: Deutsch, Sie-Form, kurz. Knöpfe sind Verben. Fehlermeldungen sagen, was zu tun ist.'],
+        inhalt: ['Das Aussehen kommt aus dem Klar-Kern, dem CSS mit den kl-Klassen. Benutze seine Klassen und Variablen, eigenes CSS nur für die Anordnung. Keine eigenen Farben, Schriften, Radien oder Schatten, kein Tailwind, kein Bootstrap.', 'Weiße Fläche, Schrift Inter, App-Name groß mit rotem Punkt, darunter eine 2-px-Linie. Rot höchstens einmal pro Bereich.', 'Eine Sache pro Ansicht steht klar im Vordergrund. Wenig Text, Bild vor Wort. Nur greifbare Dinge (Karten, Kacheln, Tasten) haben Kante und Schatten.', 'Keine Verläufe, Emoji, runden Etiketten, Karten in Karten oder zweite Schrift.', 'Texte in der App: Deutsch, Sie-Form, kurz. Knöpfe sind Verben. Fehlermeldungen sagen, was zu tun ist.'],
         fertig: 'Laden, leer, Fehler und lange Texte sind gestaltet; bei 360 px ragt nichts heraus.'},
       {key: 'architektur', gruppe: 'basis', name: 'Architektur', icon: 'database', datei: 'architektur.md', vorlage: true, aktiv: true, kurz: 'HTML und JavaScript auf SharePoint-Listen, mit Startvorlage',
-        inhalt: ['HTML, CSS und JavaScript ohne Build-Schritt und ohne Framework. Daten in SharePoint-Listen über REST, eingebunden im Code-Editor-Webpart. Kein SPFx, kein Dataverse, keine Premium-Connectoren.', 'Oberfläche und Speicher sind getrennt. Der Speicher hat eine Schnittstelle und zwei Fassungen: demo (erfundene Daten im Browser) und sharepoint. Der Prototyp läuft im Modus demo.', 'Geh von der Startvorlage aus. Sie enthält Liste, Suche, Formular, alle Zustände und beide Speicher.', 'Einrichten, Aktualisieren und Sichern gehen im Browser: Verwaltung → Einrichtung legt fehlende Listen und Spalten an. Kommandozeile und PowerShell sind gesperrt.', 'Beim Schreiben Form Digest und ETag nutzen, bei 412 neu laden statt überschreiben, Listen über 5.000 Einträge seitenweise lesen.'],
+        inhalt: ['HTML, CSS und JavaScript ohne Build-Schritt und ohne Framework. Daten in SharePoint-Listen über REST, eingebunden im Code-Editor-Webpart. Kein SPFx, kein Dataverse, keine Premium-Connectoren.', 'Oberfläche und Speicher sind getrennt. Der Prototyp speichert erfundene Daten im Browser. Später tritt eine SharePoint-Liste mit denselben Funktionen (alle, sichern, loeschen) an diese Stelle, ohne dass sich die Oberfläche ändert.', 'Die Vorschau in KI-Chats ist oft abgeschottet: Speichern ohne <form>-Absenden, localStorage nur mit try/catch, kein alert oder confirm.', 'Erst mit echten SharePoint-Listen wichtig: Form Digest und ETag beim Schreiben, bei 412 neu laden statt überschreiben, über 5.000 Einträge seitenweise lesen, Einrichtung im Browser statt PowerShell.'],
         fertig: 'Die App läuft im Demo-Modus ohne Fehler in der Konsole und lässt sich ohne Umbau der Oberfläche auf SharePoint-Listen umstellen.'},
       {key: 'vorgehen', gruppe: 'basis', name: 'Vorgehen', icon: 'list', datei: 'vorgehen.md', aktiv: true, kurz: 'Erst planen, dann bauen, dann prüfen',
         inhalt: ['Kurz antworten, erst das Ergebnis. Code als vollständige Dateien, nicht als Schnipsel.', 'Keine toten Knöpfe: Was noch nicht geht, ist nicht zu sehen.', 'Selbst prüfen, bevor du übergibst, und sagen, was nicht geprüft ist. Widersprich, wenn etwas gegen diese Vorgaben geht.', 'Keine echten Personendaten im Chat.'],
-        fertig: 'Eine Person, die den Plan nicht kennt, kann den Ablauf ohne Hilfe einmal durchspielen.'},
+        fertig: 'Der Prototyp ist da und vollständig. Eine Person, die den Plan nicht kennt, kann den Ablauf ohne Hilfe einmal durchspielen.'},
 
       {key: 'datenschutz', gruppe: 'schutz', name: 'Datenschutz', titel: 'Datenschutz (KDG)', icon: 'data-shield', datei: 'datenschutz.md', merkmal: 'personendaten', kurz: 'Wenn es um Angaben zu Personen geht',
         inhalt: ['Es gilt das Gesetz über den Kirchlichen Datenschutz (KDG, Fassung seit 1. März 2026), nicht die DSGVO.', 'Im Plan festhalten: Zweck, Datenfelder, wer sieht was, Löschfrist, Weitergabe an Dritte. Was davon Menschen entscheiden müssen, als offene Frage nennen.'],

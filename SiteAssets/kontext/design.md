@@ -14,7 +14,7 @@ Klar ist das Designsystem der Caritas Berlin für interne Apps. Vorbild ist die 
 | Diagramme | [diagramme.md](../klar/2.0/doku/diagramme.md) |
 | Fertige Seiten zum Abschauen | [vorlagen/](../klar/2.0/vorlagen/): `liste-verwaltung`, `anmeldung`, `dashboard`, `explorer`, `webparts` |
 
-**Im Prototyp** die beiden Dateien über die Kit-Adresse aus dem Prompt laden. **Im Betrieb** liegen sie auf SharePoint unter `/sites/<Site>/SiteAssets/klar/2.0/`. Keine fremden Server im Betrieb.
+**Im Prototyp** genügt der Klar-Kern aus der [Startdatei](vorlage/start.html): ein kleiner Ausschnitt mit denselben Klassen. **Im Betrieb** liegen sie auf SharePoint unter `/sites/<Site>/SiteAssets/klar/2.0/`. Keine fremden Server im Betrieb.
 
 ## Haltung
 

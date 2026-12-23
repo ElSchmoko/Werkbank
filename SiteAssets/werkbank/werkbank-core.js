@@ -6,7 +6,7 @@
   'use strict';
   var WB = W.WB = W.WB || {};
   var M = WB.method;
-  WB.version = '4.4.0';
+  WB.version = '4.5.0';
 
   /* ------------------------------------------------------------------ Konfiguration */
   var C = WB.config = Object.assign({
@@ -19,8 +19,8 @@
     demoKey: 'werkbank-demo-v8',
     look: 'karton',           /* karton | klar | papier */
     bilder: 'SiteAssets/werkbank/bilder',  /* Ordner für Bildschirmfotos, auf der Website der Werkbank */
-    /* Woher die Prompts auf die Kontext-Dateien verweisen. basis enthält die Ordner kontext/ und klar/, kit liefert klar.css und klar.js so, dass ein Prototyp sie laden kann. */
-    kontext: {basis: 'https://raw.githubusercontent.com/ElSchmoko/Werkbank/main/SiteAssets/', kit: 'https://cdn.jsdelivr.net/gh/ElSchmoko/Werkbank@main/SiteAssets/klar/2.0/'},
+    /* Ordner mit kontext/ und klar/, auf den die Prompts zum Nachlesen verweisen */
+    kontext: {basis: 'https://raw.githubusercontent.com/ElSchmoko/Werkbank/main/SiteAssets/'},
     portalUrl: null           /* Adresse der Projekte-Seite im Intranet, für Links */
   }, W.WERKBANK_CONFIG || {});
   if (W.WERKBANK_CONFIG && W.WERKBANK_CONFIG.lists) C.lists = Object.assign({}, C.lists, W.WERKBANK_CONFIG.lists);
@@ -428,7 +428,6 @@
     });
   };
   WB.basis = function (ctx) { var b = (ctx && ctx.basis) || C.kontext.basis; return b.replace(/\/?$/, '/'); };
-  WB.kit = function (ctx) { return ctx && ctx.basis && ctx.basis !== C.kontext.basis ? WB.basis(ctx) + 'klar/2.0/' : C.kontext.kit; };
   P.satz = function (p) { return M.saetze[(M.phase(p.phase) || M.phases[0]).satz]; };
   P.vorschlaege = function (p) {
     var d = p.daten || {}, w = (Array.isArray(d['bauen.weiter']) ? d['bauen.weiter'] : []).slice(0, 3);
@@ -491,18 +490,21 @@
   function punkt(t) { t = String(t || '').trim(); return /[.!?…“]$/.test(t) ? t : t + '.'; }
   /* opts: {werte}; ctx: {entscheidungen, bib, basis}
      Gibt den Prompt in Teilen zurück: q = aus welcher Antwort, sek = Abschnitt. Der Prompt trägt allein: Wer ihn liest, braucht kein Vorwissen. */
+  /* Die Startdatei steht nur als Marke im gespeicherten Prompt und wird erst beim Kopieren eingesetzt */
+  P.MARKE = '{{STARTDATEI}}';
+  P.voll = function (t) { return String(t || '').split(P.MARKE).join(WB.startdatei || ''); };
   P.build = function (p, opts, ctx) {
     opts = opts || {}; ctx = ctx || {};
-    var ph = M.phase(p.phase) || M.phases[0], ab = M.phaseIndex(p.phase) >= 2, d = p.daten || {}, w = opts.werte || P.werte(p), T = [], repo = val(d, 'bauen.repo'), sek = '', url = WB.basis(ctx), kit = WB.kit(ctx);
-    var ko = WB.kontext(p, ctx.bib).filter(function (x) { return x.an; }), hat = function (k) { return ko.some(function (x) { return x.b.key === k; }); }, dateien = ko.filter(function (x) { return x.b.datei || x.b.link; });
+    var ph = M.phase(p.phase) || M.phases[0], ab = M.phaseIndex(p.phase) >= 2, d = p.daten || {}, w = opts.werte || P.werte(p), T = [], repo = val(d, 'bauen.repo'), sek = '', url = WB.basis(ctx);
+    var ko = WB.kontext(p, ctx.bib).filter(function (x) { return x.an; }), hat = function (k) { return ko.some(function (x) { return x.b.key === k; }); }, dateien = ko.filter(function (x) { return x.b.datei; }), start = !ab && hat('architektur') && WB.startdatei;
     function neu(q, t, x) { if (t) T.push(Object.assign({q: q, t: t, sek: sek}, x || {})); }
     function teil(k, titel) { sek = k; neu('auto', '\n## ' + titel, {kopf: true}); }
     function lang(k) { return P.lang(k, w[k], p, w); }
     function schritte(l) { l.filter(Boolean).forEach(function (t, i) { neu('auto', (i + 1) + '. ' + t); }); }
-    var vorlage = hat('architektur') ? ' Geh von der Startvorlage aus.' : '', pruef = 'Prüf das Ergebnis gegen „Fertig ist es, wenn“ und berichte kurz: geprüft, behoben, offen.';
+    var pruef = 'Prüf das Ergebnis gegen „Fertig ist es, wenn“ und berichte in wenigen Zeilen: geprüft, behoben, offen.';
 
     sek = 'kopf'; neu('auto', '# ' + p.titel + ' · ' + (ab ? ph.label : 'Plan und Prototyp') + (p.version ? ' · v' + p.version : ''), {kopf: true});
-    neu('auto', ab ? 'Wir entwickeln ein Werkzeug der Caritas Berlin weiter. Alles Nötige steht hier und in den verlinkten Dateien.' : 'Entwickle mit mir ein Werkzeug für die Caritas Berlin: erst ein Plan, dann ein Prototyp zum Anklicken. Alles Nötige steht hier und in den verlinkten Dateien.');
+    neu('auto', ab ? 'Wir entwickeln ein Werkzeug der Caritas Berlin weiter. Alles Nötige steht hier.' : 'Entwickle mit mir ein Werkzeug für die Caritas Berlin: Deine Antwort auf diese Nachricht enthält beides, einen kurzen Plan und einen lauffähigen Prototyp. Alles Nötige steht hier.');
 
     if (!ab) {
       teil('aufgabe', 'Aufgabe');
@@ -510,12 +512,12 @@
       neu('ablauf', w.ablauf && 'Ablauf: ' + punkt(lang('ablauf'))); neu('womit', w.womit && 'Daten: ' + punkt(lang('womit'))); neu('zuerst', w.zuerst && 'Startseite: ' + punkt(lang('zuerst')));
       neu('stunden', w.stunden && 'Aufwand heute: ' + w.stunden + ' pro Woche. Das soll deutlich weniger werden.');
       neu('klappt', w.klappt && 'Ziel: ' + punkt(lang('klappt'))); neu('ohne', w.ohne && 'Vorerst ohne: ' + punkt(lang('ohne'))); if (w.dazu.length) neu('dazu', 'Außerdem: ' + w.dazu.map(function (x) { return punkt(x.p); }).join(' '));
-      var f = ['wer', 'ablauf', 'womit', 'zuerst'].filter(function (k) { return !w[k]; }); if (f.length && w.was) neu('auto', 'Noch offen, mach im Plan einen Vorschlag: ' + f.map(function (k) { return {wer: 'für wen', ablauf: 'Ablauf', womit: 'Daten', zuerst: 'Startseite'}[k]; }).join(', ') + '.');
+      var f = ['wer', 'ablauf', 'womit', 'zuerst'].filter(function (k) { return !w[k]; }); if (f.length && w.was) neu('auto', 'Noch offen, entscheide selbst und nenn es im Plan: ' + f.map(function (k) { return {wer: 'für wen', ablauf: 'Ablauf', womit: 'Daten', zuerst: 'Startseite'}[k]; }).join(', ') + '.');
       teil('vorgehen', 'Vorgehen');
-      schritte([dateien.length && 'Lies zuerst die Dateien unter „Kontext“. Lässt sich eine nicht öffnen, nenn sie im Plan und arbeite mit den Punkten, die hier stehen.',
-        'Schreib einen Plan auf höchstens einer Seite, noch ohne Code: Ablauf mit den Ansichten dazu; Daten als Listen mit Spalten und Typen; wie du jeden Kontext-Baustein umsetzt; Annahmen und Risiken; was vorerst wegbleibt. Dazu höchstens drei Fragen, jede mit deinem Vorschlag.',
-        'Halt dann an. Ich antworte mit „Los“ oder mit Korrekturen.',
-        'Bau danach den Prototyp: ein Ablauf von Anfang bis Ende, der wirklich funktioniert, mit rund 15 realistischen, erfundenen Einträgen.' + vorlage + ' Liefere vollständige Dateien.', pruef]);
+      neu('auto', 'Mach alle Schritte in einer Antwort. Warte nicht auf eine Freigabe und stell keine Rückfragen: Was offen ist, entscheidest du und nennst es als Annahme.');
+      schritte(['Plan, höchstens 15 Zeilen: Ablauf mit den Ansichten dazu; Datenfelder mit Typ; Umsetzung der Vorgaben unter „Kontext“; Annahmen; was vorerst wegbleibt.',
+        'Prototyp, direkt danach: eine einzige vollständige HTML-Datei mit CSS und JavaScript darin, ohne Bibliotheken und ohne etwas aus dem Netz zu laden. Ein Ablauf von Anfang bis Ende funktioniert wirklich, mit rund 15 realistischen Beispieleinträgen. Zeig sie in der Vorschau (Canvas, Artefakt), wenn du eine hast. Keine Auslassungen wie „Rest wie oben“.',
+        start && 'Geh dabei von der Startdatei am Ende aus. Übernimm den Klar-Kern (CSS) Zeile für Zeile, pass Konfiguration, Felder, Beispiele und Oberfläche an die Aufgabe an. Die Startdatei ist ein Anfang, keine Grenze: Gestalte die Ansichten so, wie es der Ablauf braucht.', pruef]);
     } else {
       var a = P.art(p, w.art), no = w.dazu.filter(function (x) { return x.k !== w.was; }), dazu = function () { if (no.length) neu('dazu', (ph.key === 'erproben' ? 'Beim Testen fiel auf:' : 'Nicht vergessen, wenn es heute passt:') + '\n' + no.map(function (x) { return '- ' + x.p; }).join('\n')); };
       teil('aufgabe', 'Heute');
@@ -529,29 +531,30 @@
       if (!val(d, 'bauen.stand') && !repo && !P.steckbrief(d)) T.pop();
       var pr = WB.laufzettel(p, ph.key).filter(function (i) { return !i.done && !i.mensch; });
       teil('vorgehen', 'Vorgehen');
-      schritte([(repo && d['projekt.datei'] ? 'Lies zuerst PROJEKT.md und den vorhandenen Code' : 'Sieh dir zuerst den vorhandenen Code an') + (dateien.length ? ', dann die Dateien unter „Kontext“, soweit du sie noch nicht kennst.' : '.'),
+      schritte([(repo && d['projekt.datei'] ? 'Lies zuerst PROJEKT.md und den vorhandenen Code' : 'Sieh dir zuerst den vorhandenen Code an') + '.',
         'Plan in höchstens fünf Zeilen, dann gleich umsetzen. Ändert sich etwas an Daten oder Rechten, halt nach dem Plan an und warte auf „Los“.',
         'Ändere nur, was dafür nötig ist. Liefere vollständige Dateien.', pruef + (pr.length ? ' Bitte mitprüfen: ' + pr.map(function (i) { return i.kurz; }).join(', ') + '.' : '')]);
     }
 
     if (ko.length || w.achte.length) {
-      teil('kontext', 'Kontext'); neu('auto', 'Verbindlich. Hier steht das Wichtigste, in den Dateien der Rest.');
+      teil('kontext', 'Kontext'); neu('auto', 'Diese Vorgaben sind verbindlich.');
       ko.forEach(function (x) {
         var b = x.b, z = ['### ' + (b.titel || b.name)];
-        if (b.datei) z.push('Datei: ' + url + 'kontext/' + b.datei); if (b.link) z.push('Datei: ' + b.link);
-        if (b.key === 'design') z.push('Kit für den Prototyp: ' + kit + 'klar.css und ' + kit + 'klar.js', 'Alle Komponenten mit Markup: ' + url + 'klar/2.0/doku/komponenten.md');
-        if (b.vorlage) z.push('Startvorlage: ' + ['index.html', 'app.js', 'daten.js', 'app.css'].map(function (n) { return url + 'kontext/vorlage/' + n; }).join('\n'));
+        if (b.link) z.push('Datei: ' + b.link);
         if (x.zeile) z.push('- **' + x.zeile + '.**');
         b.inhalt.forEach(function (t) { z.push('- ' + t); }); x.wahl.forEach(function (o) { if (o.an) z.push('- **' + o.w.name + ':** ' + o.w.satz); });
         neu('auto', z.join('\n'), {bst: b.key, name: b.name});
       });
       if (w.achte.length) neu('kontext', '### Eigene Vorgaben\n' + w.achte.map(function (x) { return '- ' + punkt(x.p); }).join('\n'), {bst: 'achte', name: 'Eigene Vorgaben'});
     }
+    if (dateien.length) neu('auto', '### Zum Nachlesen\nNur falls du Links öffnen kannst, nötig ist es nicht:\n' + dateien.map(function (x) { return '- ' + url + 'kontext/' + x.b.datei; }).join('\n') + (hat('design') ? '\n- ' + url + 'klar/2.0/doku/komponenten.md' : ''), {bst: 'links', name: 'Zum Nachlesen'});
     var fe = ko.filter(function (x) { return x.b.fertig; });
     if (fe.length) { teil('fertig', 'Fertig ist es, wenn'); neu('auto', fe.map(function (x) { return '- ' + x.b.name + ': ' + x.b.fertig; }).join('\n')); }
-    teil('schluss', 'Zum Schluss'); neu('auto', 'Schreibe ich „Feierabend“, antworte nur mit diesem Block:\n' + M.abschluss.replace('PROJEKT', p.titel.replace(/["\\]/g, '')));
-    var out = T.map(function (x) { return (/^(###|\n##)/.test(x.t) && x.bst ? '\n' : '') + x.t; }).join('\n') + '\n';
-    return {text: out, chars: out.length, teile: T, werte: w, ab: ab, kontext: ko, name: ab ? ('Heute ' + w.art + ' ' + w.was).trim() : 'Plan und Prototyp'};
+    teil('schluss', 'Zum Schluss'); neu('auto', 'Nicht jetzt, erst wenn ich „Feierabend“ schreibe: Dann antworte nur mit diesem Block.\n' + M.abschluss.replace('PROJEKT', p.titel.replace(/["\\]/g, '')));
+    if (start) { teil('start', 'Startdatei'); neu('auto', '```html\n' + P.MARKE + '\n```'); }
+    if (!ab) { teil('jetzt', 'Jetzt'); neu('auto', 'Schreib den Plan und gleich danach den vollständigen Prototyp. Beides in dieser Antwort.'); }
+    var roh = T.map(function (x) { return (/^(###|\n##)/.test(x.t) && x.bst ? '\n' : '') + x.t; }).join('\n') + '\n', out = P.voll(roh);
+    return {text: out, roh: roh, chars: out.length, teile: T, werte: w, ab: ab, kontext: ko, name: ab ? ('Heute ' + w.art + ' ' + w.was).trim() : 'Plan und Prototyp'};
   };
   P.abschluss = function (titel) { return 'Feierabend. Antworte nur mit diesem Block:\n' + M.abschluss.replace('PROJEKT', titel || 'Name aus dem Prompt'); };
   /* Vorher und jetzt: Menschen und Stunden pro Woche */
