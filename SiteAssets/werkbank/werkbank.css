@@ -139,7 +139,9 @@
 /* Abschnitte des Prompts */
 .wb-blatt details{margin-top:3px;border-top:1px solid var(--rule)}.wb-blatt summary{display:flex;align-items:center;gap:8px;min-height:40px;list-style:none;cursor:pointer;font-weight:640;color:var(--ink)}.wb-blatt summary::-webkit-details-marker{display:none}.wb-blatt summary small{font-size:13.5px;font-weight:500;color:var(--ink-3)}.wb-blatt summary .kl-i{width:16px;height:16px;margin-left:auto;color:var(--ink-3);transition:transform .16s}.wb-blatt details[open] summary .kl-i{transform:rotate(180deg)}.wb-blatt details+details{margin-top:-5px}.wb-blatt details .wb-z{margin-bottom:9px}.wb-blatt .is-block{padding-top:4px}.wb-blatt .is-block>b{color:var(--ink)}
 .wb-blatt details[open]{max-height:min(52vh,460px);overflow:auto}
-.wb-paket{display:flex;align-items:center;justify-content:center;gap:7px;width:max-content;margin:14px auto 0;font-size:14.5px}.wb-paket .kl-i{width:16px;height:16px}
+.wb-umfang{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:18px 0 0;padding:0;border:0}.wb-umfang legend{margin-bottom:8px;padding:0;font-size:15px;font-weight:660}
+.wb-umfang label{position:relative;display:grid;cursor:pointer}.wb-umfang input{position:absolute;opacity:0}.wb-umfang span{padding:11px 13px 12px;border-radius:6px;background:rgba(255,255,255,.55);box-shadow:0 0 0 1px rgba(0,0,0,.16);transition:box-shadow .12s,background-color .12s}.wb-umfang label:hover span{box-shadow:0 0 0 1.5px var(--ink)}.wb-umfang input:checked+span{background:#fff;box-shadow:0 0 0 2px var(--ink),0 4px 0 1px rgba(0,0,0,.12)}.wb-umfang input:focus-visible+span{outline:3px solid var(--red);outline-offset:4px}
+.wb-umfang b{display:block;font-size:16px;font-weight:680}.wb-umfang small{display:block;margin-top:2px;font-size:13.5px;line-height:1.38;color:var(--ink-2)}
 .wb-blatt.is-probe .wb-z:not(.is-neu){opacity:.42}.wb-z.is-neu{outline:2px solid var(--t)}
 .wb-kopieren{width:100%;height:56px;margin-top:14px;font-size:17.5px}.wb-kopieren.is-kopiert{background:var(--ink)}
 .wb-bau--zeig{margin-top:0}.wb-bau--zeig .wb-rechts{position:static}
@@ -212,7 +214,7 @@
   .wb-frag h2,.wb-bereit h2{font-size:27px}.wb-satz:not(.is-leer)~.wb-frag,.wb-satz:not(.is-leer)~.wb-bereit{padding-top:18px}.wb-chat{margin-top:14px;padding-left:16px}.wb-chat textarea{font-size:18px}.wb-kurz{gap:11px;margin-top:18px}.wb-kurz--zahl .wb-opt{flex:1 1 40%}.wb-opt{padding:10px 13px 11px}
   .wb-rechts{position:static;margin:26px calc(-1*var(--pad)) 0;padding:8px var(--pad) 18px;border-radius:0}.wb-rechts__kopf{min-height:48px;margin:0;cursor:pointer}.wb-rechts__kopf .kl-i{display:block;width:20px;height:20px;transition:transform .16s}.wb-rechts.is-offen .wb-rechts__kopf .kl-i{transform:rotate(180deg)}.wb-rechts:not(.is-offen) [data-lesen]{display:none}.wb-rechts.is-offen .wb-blatt{margin-bottom:4px}.wb-kopieren{margin-top:6px}
   /* Runden: der Prompt bleibt auf dem Handy in Reichweite, außer beim Schreiben und Mitlesen */
-  .wb-rechts.is-tag:not(.is-offen){position:sticky;top:auto;bottom:0;z-index:3;padding:0 var(--pad) 12px;box-shadow:0 -1px 0 var(--rule-2)}.wb-bau:has([data-schreib]:focus) .wb-rechts.is-tag{position:static}.wb-rechts.is-tag:not(.is-offen) .wb-paket{display:none}
+  .wb-rechts.is-tag:not(.is-offen){position:sticky;top:auto;bottom:0;z-index:3;padding:0 var(--pad) 12px;box-shadow:0 -1px 0 var(--rule-2)}.wb-bau:has([data-schreib]:focus) .wb-rechts.is-tag{position:static}.wb-rechts.is-tag:not(.is-offen) .wb-umfang{display:none}
   .wb-unten{display:block;margin-top:var(--space-6)}.wb-unten>*+*{margin-top:var(--space-6)}
   .wb-neues{grid-template-columns:auto minmax(0,1fr);padding-bottom:6px;gap:6px 14px}.wb-neues__tun{grid-column:1/-1;justify-content:space-between}
   .wb-linkfeld{flex-wrap:wrap}.wb-linkfeld input{flex:1 0 100%}

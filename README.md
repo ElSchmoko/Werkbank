@@ -11,20 +11,26 @@ Danach kommen die **Bausteine**: der Kontext, den ein KI-Modell braucht, um in u
 Heraus kommt ein Prompt, der allein trägt und mit jedem Modell funktioniert:
 
 1. Aufgabe
-2. Vorgehen: Dateien lesen, Plan schreiben, auf „Los“ warten, Prototyp bauen, prüfen
-3. Kontext: das Wichtigste je Baustein, dazu der Link zur Datei in [`SiteAssets/kontext`](SiteAssets/kontext)
+2. Vorgehen: kurzer Plan und Prototyp in einer Antwort, dann prüfen
+3. Kontext: das Wichtigste je Baustein, dazu Links zum Nachlesen in [`SiteAssets/kontext`](SiteAssets/kontext)
 4. Prüfpunkte
 5. Der Block, mit dem das Ergebnis zurück in die Werkbank kommt
+6. Die Startdatei als Code: Klar-Kern (CSS) und lauffähiges Grundgerüst
 
-Kann ein Modell keine Links öffnen, lädt „Kontext als Datei“ alles Gewählte in einer Markdown-Datei herunter.
+Das Modell braucht keinen Internetzugriff. Über dem Kopieren-Knopf wählt man den Umfang:
+
+- **Nur den Prompt:** Alles steckt im Prompt, auch die Startdatei als Code. Geht in jedem Chat.
+- **Prompt und Datei:** Der Prompt ist kürzer, dazu kommt eine Datei zum Hochladen mit allen gewählten Kontext-Dateien, dem ganzen Klar-Kit, seiner Beschreibung und den Vorlagen.
+
+Nach Änderungen an `kontext/vorlage/start.html` einmal `sh startdatei.sh` ausführen, sonst bleibt der alte Code im Prompt.
 Menschen und Stunden sind der Vergleichswert: Im Einsatz fragt die Bilanz noch einmal danach und zeigt, wie viele Stunden gespart sind.
 
 | Schritt | Was passiert |
 |---|---|
 | Idee | Du erzählst, was du brauchst. |
 | Beschreiben | Du beantwortest ein paar kurze Fragen und kopierst den Prompt. |
-| Bauen | Die App wächst Runde für Runde, noch mit erfundenen Daten. |
-| Testen | Andere probieren die App aus, du sammelst, was auffällt. |
+| Bauen | Die KI baut, und du sagst, was noch fehlt. |
+| Testen | Andere probieren die App aus und sagen, was sie stört. |
 | Im Einsatz | Kleinigkeiten beheben, ab und zu Bilanz ziehen. |
 
 Von selbst: Besonderheiten erkennen und die passenden Bausteine dazulegen, mehrere Antworten aus einem Text lesen, Schritte weiterschalten, Ergebnis übernehmen (mit Rückgängig).
@@ -34,7 +40,7 @@ Zwischenablage: Die Werkbank liest sie beim Klick auf „Ergebnis einfügen“. 
 
 **Umstieg von 3.0:** Es braucht kein eigenes KI-Projekt mit Regeln mehr, der Prompt bringt alles mit. Den Ordner `kontext` mit hochladen. Projekte, die schon getestet werden, nach *Testen* ziehen. Listen und Spalten bleiben gleich.
 
-**Adresse der Kontext-Dateien:** *Bausteine → Verbindungen*. Voreingestellt ist dieser Ordner auf GitHub, Zweig `main`. Der Standard steht in `werkbank-core.js` (`kontext.basis`, `kontext.kit`).
+**Adresse der Kontext-Dateien:** *Bausteine → Links*. Voreingestellt ist dieser Ordner auf GitHub, Zweig `main`. Der Standard steht in `werkbank-core.js` (`kontext.basis`).
 
 ## Ausprobieren
 

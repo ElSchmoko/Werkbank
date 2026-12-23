@@ -2,8 +2,8 @@
 
 ## Plan, dann bauen
 
-1. **Lesen.** Prompt und alle genannten Dateien. Gibt es ein Repository, zuerst `PROJEKT.md`.
-2. **Planen.** Höchstens eine Seite, noch kein Code. Beim ersten Prototyp anhalten und auf „Los“ warten. In späteren Runden genügen fünf Zeilen, dann direkt weiter. Bei Umbauten an Daten oder Rechten immer anhalten.
+1. **Lesen.** Den Prompt, bei Bedarf die Dateien zum Nachlesen. Gibt es ein Repository, zuerst `PROJEKT.md`.
+2. **Planen.** Beim ersten Prototyp höchstens 15 Zeilen, danach in derselben Antwort bauen, ohne auf eine Freigabe zu warten. In späteren Runden genügen fünf Zeilen. Nur bei Umbauten an vorhandenen Daten oder Rechten nach dem Plan anhalten.
 3. **Bauen.** Erst ein Ablauf von Anfang bis Ende, dann alles andere.
 4. **Prüfen.** Selbst durchspielen, Fehler beheben, Beleg zeigen.
 5. **Übergeben.** Ergebnis, Annahmen, was ein Mensch noch prüfen muss.
@@ -15,7 +15,6 @@
 - **Kontext:** wie Datenschutz, Sicherheit und die anderen Bausteine konkret umgesetzt werden
 - **Annahmen und Risiken:** was du angenommen hast und was schiefgehen kann
 - **Nicht dabei:** was du bewusst weglässt
-- **Fragen:** höchstens drei, jede mit Vorschlag, sodass „Los“ als Antwort genügt
 
 ## Was ein guter Prototyp ist
 
@@ -36,7 +35,7 @@
 
 ## Prüfen
 
-Jeden Ablauf einmal durchspielen, dazu: leere Liste, sehr lange Texte, doppelte Einträge, 360 px Breite, nur Tastatur, keine Verbindung. Dann die Punkte „Geprüft, wenn“ aus jeder genannten Datei. Ergebnis als kurze Liste: geprüft, behoben, offen.
+Jeden Ablauf einmal durchspielen, dazu: leere Liste, sehr lange Texte, doppelte Einträge, 360 px Breite, nur Tastatur, keine Verbindung. Dann die Punkte „Vor der Übergabe prüfen“ aus jeder genannten Datei. Ergebnis als kurze Liste: geprüft, behoben, offen.
 
 ## Gedächtnis: PROJEKT.md
 

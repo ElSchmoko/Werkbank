@@ -7,7 +7,7 @@
 - Klären, wo die Daten künftig gepflegt werden. Zwei Orte für dieselbe Angabe sind ein Fehler im Plan.
 - Für den Prototyp Struktur übernehmen, Inhalte erfinden.
 
-## Geprüft, wenn
+## Vor der Übergabe prüfen
 
 - [ ] Die Quelle ist nach dem Test unverändert.
 - [ ] Zweimal importieren ergibt dieselbe Anzahl.

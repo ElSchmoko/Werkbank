@@ -9,7 +9,7 @@
 - An mehrere Menschen nie mit offenem Verteiler. Keine sensiblen Angaben in Betreff oder Text, stattdessen ein Link in die App.
 - Flows als importierbares Paket liefern und Schritt für Schritt beschreiben. Die App zeigt, wenn ein Lauf fehlgeschlagen ist.
 
-## Geprüft, wenn
+## Vor der Übergabe prüfen
 
 - [ ] Im Testmodus verlässt nichts das Haus.
 - [ ] Zweimal klicken sendet einmal.

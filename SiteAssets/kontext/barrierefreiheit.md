@@ -17,7 +17,7 @@ Kurze Sätze, ein Gedanke pro Satz, bekannte Wörter, keine Abkürzungen. Mit Me
 ### Erklärung zur Barrierefreiheit
 Für öffentliche Seiten: Stand, bekannte Lücken, Kontakt für Rückmeldungen. Ob und in welcher Form sie Pflicht ist, klärt die Kommunikation.
 
-## Geprüft, wenn
+## Vor der Übergabe prüfen
 
 - [ ] Der wichtigste Ablauf geht nur mit Tastatur.
 - [ ] Der wichtigste Ablauf geht mit einem Vorleseprogramm (NVDA oder VoiceOver).

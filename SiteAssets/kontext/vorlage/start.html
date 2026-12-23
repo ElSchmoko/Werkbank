@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vorlage</title>
+<style>
+/* KLAR-KERN: unverändert übernehmen. Gleiche Klassen wie im großen Klar-Kit, das ihn später ersetzt. */
+body{margin:0;background:#fff}
+.kl{--ink:#141414;--ink-2:#4b4b4b;--ink-3:#6b6b6b;--tint:#f4f4f4;--rule:#e2e2e2;--rule-2:#cfcfcf;--control:#8f8f8f;--red:#CC1517;--red-hover:#a51113;--ok:#1f5e3e;--ok-tint:#e8f3ec;--warn:#8a4a12;--warn-tint:#fff3e6;--crit:#8a1410;--crit-tint:#fdf0ef;--tray:#ececea;--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:24px;--space-6:32px;--space-7:48px;--space-8:72px;--card-shadow:0 0 0 1px rgba(0,0,0,.055),0 3px 0 #c9c8c4,0 10px 14px -8px rgba(0,0,0,.28);--card-lift:0 0 0 1px rgba(0,0,0,.055),0 3px 0 #c9c8c4,0 18px 22px -10px rgba(0,0,0,.32);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:#fff;-webkit-font-smoothing:antialiased;overflow-wrap:break-word;container:kl/inline-size}
+.kl *,.kl *::before,.kl *::after{box-sizing:border-box}
+.kl :where([hidden]){display:none!important}
+.kl :where(h1,h2,h3,p,ul,ol,dl,dd){margin:0;padding:0;font:inherit}
+.kl :where(button,input,select,textarea){font:inherit;color:inherit}
+.kl :where(button){cursor:pointer}
+.kl :where(a){color:inherit}
+.kl :where(:focus-visible){outline:2px solid var(--red);outline-offset:3px;border-radius:2px}
+.kl-vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.kl-i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* Seite */
+.kl-page{max-width:1360px;margin:0 auto;padding:var(--space-6) var(--space-7) var(--space-8)}
+.kl-top{display:flex;justify-content:space-between;align-items:center;gap:16px;padding-bottom:12px;border-bottom:1px solid var(--rule)}
+.kl-kicker{font-size:12px;line-height:16px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
+.kl-demo{padding:3px 8px;border-radius:3px;background:var(--tint);font-size:11px;line-height:16px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);white-space:nowrap}
+.kl-mast{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:24px;padding:32px 0 16px;border-bottom:2px solid var(--ink)}
+.kl .kl-title{font-size:clamp(44px,8cqi,108px);line-height:.95;font-weight:760;letter-spacing:-.045em}
+.kl-dot{color:var(--red)}
+.kl-mast__tools{display:flex;align-items:center;gap:8px;padding-bottom:6px}
+.kl-nav{display:flex;gap:32px;border-bottom:1px solid var(--rule);overflow-x:auto}
+.kl-nav button{min-height:48px;padding:0;border:0;background:none;font-size:15px;font-weight:560;color:var(--ink-2);white-space:nowrap}
+.kl-nav [aria-current]{color:var(--ink);font-weight:650;box-shadow:inset 0 -2px 0 var(--red)}
+.kl .kl-h2{font-size:28px;line-height:1.15;font-weight:700;letter-spacing:-.02em}
+.kl .kl-h3{font-size:20px;line-height:1.25;font-weight:620;letter-spacing:-.012em}
+.kl .kl-dek{font-size:17px;line-height:1.55;color:var(--ink-2);max-width:64ch}
+.kl-meta{font-size:13px;line-height:18px;color:var(--ink-3)}
+.kl-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;margin-top:48px;padding-top:16px;border-top:1px solid var(--rule)}
+/* Knöpfe, Felder */
+.kl-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 16px;border:1px solid var(--rule-2);border-radius:6px;background:#fff;font-size:14px;font-weight:600;white-space:nowrap}
+.kl-btn:hover{border-color:var(--ink)}
+.kl-btn .kl-i{width:16px;height:16px}
+.kl-btn--primary{background:var(--red);border-color:var(--red);color:#fff}
+.kl-btn--primary:hover{background:var(--red-hover);border-color:var(--red-hover)}
+.kl-btn--danger{color:var(--crit)}
+.kl-btn[disabled]{opacity:.5;cursor:default}
+.kl-link{padding:0;border:0;border-bottom:1px solid var(--rule-2);background:none;font-size:14px;font-weight:560}
+.kl-round{display:grid;place-items:center;width:40px;height:40px;padding:0;border:1px solid var(--rule-2);border-radius:50%;background:#fff}
+.kl-field{display:grid;gap:6px;align-content:start}
+.kl-field__label{font-size:14px;line-height:20px;font-weight:600}
+.kl-req{color:var(--red)}
+.kl-field__error{font-size:13px;color:var(--crit)}
+.kl-input{width:100%;min-height:42px;padding:9px 12px;border:1px solid var(--control);border-radius:6px;background:#fff;font-size:16px}
+.kl-input:focus{outline:2px solid var(--red);outline-offset:-1px;border-color:transparent}
+.kl-form{display:grid;gap:16px 24px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.kl-full{grid-column:1/-1}
+.kl-search{position:relative;display:block;width:min(360px,100%)}
+.kl-search .kl-i{position:absolute;left:12px;top:50%;width:16px;height:16px;transform:translateY(-50%);color:var(--ink-3)}
+.kl-search input{padding-left:38px}
+.kl-search--lg{width:100%;max-width:760px}
+.kl-search--lg input{min-height:64px;padding-left:56px;border-width:2px;border-color:var(--ink);font-size:22px}
+.kl-search--lg .kl-i{left:18px;width:24px;height:24px}
+.kl-filters{display:flex;flex-wrap:wrap;gap:8px;padding:16px 0}
+.kl-key{min-height:40px;padding:0 14px;border:0;border-radius:6px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.14),0 2px 0 rgba(0,0,0,.14);font-size:15px;font-weight:600}
+.kl-key[aria-pressed="true"]{background:var(--ink);color:#fff;transform:translateY(1px);box-shadow:none}
+/* Liste, Tabelle, Kacheln */
+.kl-list{list-style:none;border-top:1px solid var(--rule)}
+.kl-list>li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:center;padding:16px 0;border-bottom:1px solid var(--rule)}
+.kl-list__title{font-size:17px;line-height:1.35;font-weight:600}
+.kl-list__title button{padding:0;border:0;background:none;text-align:left}
+.kl-list__title button:hover{text-decoration:underline;text-decoration-color:var(--red);text-underline-offset:4px}
+.kl-list__meta{grid-column:1;font-size:14px;color:var(--ink-3)}
+.kl-list__aside{grid-area:1/2/span 2}
+.kl-table{width:100%;border-collapse:collapse;font-size:15px}
+.kl-table th{padding:0 16px 8px 0;border-bottom:1px solid var(--ink);text-align:left;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
+.kl-table td{padding:12px 16px 12px 0;border-bottom:1px solid var(--rule);vertical-align:baseline}
+.kl-grid{display:grid;gap:24px;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr))}
+.kl-tile{position:relative;padding:16px 18px 18px;border:0;border-radius:4px;background:#fff;box-shadow:var(--card-shadow);text-align:left;transition:transform .18s,box-shadow .18s}
+button.kl-tile:hover{transform:translateY(-3px);box-shadow:var(--card-lift)}
+.kl-stats{display:flex;flex-wrap:wrap;gap:24px 48px;padding:24px 0}
+.kl-stat__n{display:block;font-size:40px;line-height:1;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.kl-status{display:inline-block;padding:1px 8px;border-radius:3px;background:var(--tint);font-size:12px;line-height:18px;font-weight:600;color:var(--ink-2);white-space:nowrap}
+.kl-status--ok{background:var(--ok-tint);color:var(--ok)}.kl-status--warn{background:var(--warn-tint);color:var(--warn)}.kl-status--crit{background:var(--crit-tint);color:var(--crit)}
+/* Zustände, Dialog, Meldung */
+.kl-state{max-width:560px;padding:var(--space-7) 0}
+.kl-state p{margin:8px 0 20px;color:var(--ink-2)}
+.kl-loading{padding:48px 0;color:var(--ink-3)}
+.kl-notice{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:24px;padding:16px 20px;border-radius:6px;background:var(--tint);font-size:15px}
+.kl-notice--crit{background:var(--crit-tint);color:var(--crit)}
+.kl-dialog{width:min(600px,calc(100vw - 32px));max-height:calc(100dvh - 48px);padding:0;border:0;border-radius:8px;box-shadow:0 24px 64px rgba(0,0,0,.18);color:var(--ink)}
+.kl-dialog::backdrop{background:rgba(20,20,20,.5)}
+.kl-dialog__head,.kl-dialog__foot{display:flex;align-items:center;gap:8px;padding:16px 24px}
+.kl-dialog__head{justify-content:space-between;border-bottom:1px solid var(--rule)}
+.kl-dialog__foot{flex-wrap:wrap;justify-content:flex-end;border-top:1px solid var(--rule)}
+.kl-dialog__body{padding:24px}
+.kl .kl-dialog__title{font-size:20px;line-height:1.25;font-weight:680;letter-spacing:-.015em}
+.kl-toast{position:fixed;left:50%;bottom:24px;z-index:60;max-width:calc(100vw - 32px);padding:12px 18px;border-radius:6px;background:var(--ink);color:#fff;font-size:14px;font-weight:560;transform:translateX(-50%)}
+@container kl (max-width:760px){.kl-page{padding:16px 16px 48px}.kl-mast{padding-top:24px}.kl-mast__tools,.kl-search{width:100%}.kl-form{grid-template-columns:minmax(0,1fr)}.kl-hide-sm{display:none}.kl-search--lg input{font-size:18px}}
+@media (prefers-reduced-motion:reduce){.kl *{transition:none!important}}
+
+/* APP: nur Anordnung, nur mit den Variablen von oben */
+.app-kopf{padding:var(--space-6) 0 var(--space-3)}
+</style>
+</head>
+<body>
+<div class="kl" id="app"></div>
+<script>
+/* KONFIGURATION: anpassen */
+const APP = {titel: 'Vorlage', bereich: 'Bereich', speicher: 'vorlage-demo-1', themen: ['Büro', 'Technik', 'Veranstaltung']};
+/* FELDER der Liste: anpassen. art: text | lang | auswahl | datum */
+const FELDER = [
+  {key: 'titel', name: 'Titel', art: 'text', pflicht: true, breit: true},
+  {key: 'thema', name: 'Thema', art: 'auswahl', werte: APP.themen, pflicht: true},
+  {key: 'faellig', name: 'Fällig am', art: 'datum'},
+  {key: 'text', name: 'Beschreibung', art: 'lang', breit: true}
+];
+/* BEISPIELDATEN: rund 15 passende Einträge erfinden, darunter ein langer Titel und ein leeres Feld */
+const BEISPIELE = [
+  {titel: 'Erste-Hilfe-Kasten prüfen', thema: 'Büro', faellig: '2027-01-15', text: 'Pflaster und Verbände nachfüllen.'},
+  {titel: 'Beamer im großen Seminarraum tauschen und die Anleitung für alle Dienststellen neu schreiben', thema: 'Technik', faellig: '', text: ''},
+  {titel: 'Aushang für das Sommerfest', thema: 'Veranstaltung', faellig: '2027-05-03', text: 'Mit den Dienststellen abstimmen.'}
+];
+
+/* SPEICHER: Die Oberfläche kennt nur alle(), sichern(), loeschen(). Später tritt eine SharePoint-Liste mit denselben drei Funktionen an diese Stelle. */
+const Speicher = {
+  liste: null,
+  lies() { if (!this.liste) { try { this.liste = JSON.parse(localStorage.getItem(APP.speicher)); } catch (e) { /* Vorschau ohne Speicher */ } this.liste = this.liste || BEISPIELE.map((x, i) => ({id: i + 1, ...x})); } return this.liste; },
+  schreib() { try { localStorage.setItem(APP.speicher, JSON.stringify(this.liste)); } catch (e) { /* gilt dann bis zum Neuladen */ } },
+  async alle() { return this.lies().map(x => ({...x})); },
+  async sichern(x) { const l = this.lies(); if (x.id) this.liste = l.map(y => y.id === x.id ? {...x} : y); else { x = {...x, id: Math.max(0, ...l.map(y => y.id)) + 1}; this.liste = [...l, x]; } this.schreib(); return x; },
+  async loeschen(id) { this.liste = this.lies().filter(y => y.id !== id); this.schreib(); }
+};
+
+/* HILFEN */
+const $ = s => document.querySelector(s);
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const ICONS = {suche: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4.2-4.2"/>', plus: '<path d="M12 4v16M4 12h16"/>', zu: '<path d="M6 6l12 12M18 6L6 18"/>', zurueck: '<path d="M20 12H5M11 6l-6 6 6 6"/>', stift: '<path d="M4 20h4L19 9l-4-4L4 16z"/>', kalender: '<rect x="4" y="5" width="16" height="15"/><path d="M4 10h16M9 3v4M15 3v4"/>', person: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.2 3.6-6.5 8-6.5s8 2.3 8 6.5"/>'};
+const icon = n => `<svg class="kl-i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
+const datum = d => d ? new Date(d + 'T12:00').toLocaleDateString('de-DE', {day: 'numeric', month: 'short', year: 'numeric'}) : '';
+function meldung(t) { const e = document.createElement('div'); e.className = 'kl-toast'; e.setAttribute('role', 'status'); e.textContent = t; $('#app').append(e); setTimeout(() => e.remove(), 3500); }
+
+/* OBERFLÄCHE */
+const s = {liste: null, fehler: '', suche: '', thema: '', offen: null};
+function rahmen() {
+  $('#app').innerHTML = `<div class="kl-page">
+    <div class="kl-top"><span class="kl-kicker">Caritas Berlin<span class="kl-hide-sm"> · ${esc(APP.bereich)}</span></span><span class="kl-demo">Demo-Daten</span></div>
+    <header class="kl-mast"><h1 class="kl-title">${esc(APP.titel)}<span class="kl-dot">.</span></h1>
+      <div class="kl-mast__tools"><button class="kl-btn kl-btn--primary" data-tu="neu">${icon('plus')}Eintragen</button></div></header>
+    <div class="app-kopf"><label class="kl-search kl-search--lg">${icon('suche')}<span class="kl-vh">Suchen</span><input class="kl-input" type="search" data-suche placeholder="Suchen"></label></div>
+    <div class="kl-filters" data-themen role="group" aria-label="Thema"></div>
+    <main data-inhalt aria-live="polite"></main>
+    <footer class="kl-foot"><span class="kl-meta">Quelle: Beispieldaten in diesem Browser</span><span class="kl-meta">Stand ${new Date().toLocaleTimeString('de-DE', {hour: '2-digit', minute: '2-digit'})} Uhr</span></footer>
+  </div><dialog class="kl-dialog" id="dialog" aria-labelledby="dialog-t"></dialog>`;
+}
+function inhalt() {
+  const ziel = $('[data-inhalt]'), q = s.suche.trim().toLowerCase();
+  $('[data-themen]').innerHTML = ['', ...APP.themen].map(t => `<button class="kl-key" data-tu="thema" data-wert="${esc(t)}" aria-pressed="${s.thema === t}">${esc(t || 'Alle')}</button>`).join('');
+  if (s.fehler) { ziel.innerHTML = `<div class="kl-notice kl-notice--crit"><b>${esc(s.fehler)}</b><button class="kl-btn" data-tu="laden">Neu laden</button></div>`; return; }
+  if (!s.liste) { ziel.innerHTML = '<p class="kl-loading">Einträge werden geladen …</p>'; return; }
+  const l = s.liste.filter(x => (!s.thema || x.thema === s.thema) && (!q || FELDER.some(f => String(x[f.key] || '').toLowerCase().includes(q)))).sort((a, b) => a.titel.localeCompare(b.titel, 'de'));
+  ziel.innerHTML = l.length ? `<ul class="kl-list">${l.map(x => `<li><span class="kl-list__title"><button data-tu="oeffnen" data-id="${x.id}">${esc(x.titel)}</button></span><span class="kl-list__meta">${esc(x.text || 'Noch ohne Beschreibung')}</span><span class="kl-list__aside"><span class="kl-status">${esc(x.thema)}</span></span></li>`).join('')}</ul>`
+    : `<div class="kl-state"><h2 class="kl-h2">${q ? `Nichts zu „${esc(s.suche)}“ gefunden.` : 'Noch keine Einträge.'}</h2><p>${q ? 'Sie wissen es? Ergänzen Sie den Eintrag.' : 'Der erste Eintrag erscheint hier.'}</p><button class="kl-btn" data-tu="neu">${icon('plus')}Eintragen</button></div>`;
+}
+function dialog(x) {
+  const neu = !x.id; s.offen = x;
+  const feld = f => { const a = `class="kl-input" id="f-${f.key}" data-feld="${f.key}"`, v = esc(x[f.key]); return `<div class="kl-field${f.breit ? ' kl-full' : ''}"><label class="kl-field__label" for="f-${f.key}">${esc(f.name)}${f.pflicht ? ' <span class="kl-req">*</span>' : ''}</label>${f.art === 'lang' ? `<textarea ${a} rows="4">${v}</textarea>` : f.art === 'auswahl' ? `<select ${a}><option value="">Bitte wählen</option>${f.werte.map(w => `<option${w === x[f.key] ? ' selected' : ''}>${esc(w)}</option>`).join('')}</select>` : `<input ${a} type="${f.art === 'datum' ? 'date' : 'text'}" maxlength="250" value="${v}">`}<span class="kl-field__error" data-fehler="${f.key}" hidden></span></div>`; };
+  $('#dialog').innerHTML = `<div class="kl-dialog__head"><h2 class="kl-dialog__title" id="dialog-t">${neu ? 'Eintragen' : 'Eintrag'}</h2><button class="kl-round" data-tu="zu" aria-label="Schließen">${icon('zu')}</button></div><div class="kl-dialog__body kl-form">${FELDER.map(feld).join('')}</div><div class="kl-dialog__foot">${neu ? '' : '<button class="kl-btn kl-btn--danger" data-tu="weg">Löschen</button>'}<button class="kl-btn" data-tu="zu">Abbrechen</button><button class="kl-btn kl-btn--primary" data-tu="sichern">Speichern</button></div>`;
+  $('#dialog').showModal();
+}
+/* AKTIONEN: jeder Knopf trägt data-tu */
+const TUN = {
+  async laden() { s.fehler = ''; s.liste = null; inhalt(); try { s.liste = await Speicher.alle(); } catch (e) { s.fehler = 'Die Einträge konnten nicht geladen werden.'; } inhalt(); },
+  thema(k) { s.thema = k.dataset.wert; inhalt(); },
+  neu() { dialog({titel: s.suche.trim(), thema: s.thema}); },
+  oeffnen(k) { dialog({...s.liste.find(x => x.id === +k.dataset.id)}); },
+  zu() { $('#dialog').close(); },
+  async sichern(k) {
+    const x = {...s.offen}; let gut = true;
+    document.querySelectorAll('[data-feld]').forEach(e => { x[e.dataset.feld] = e.value.trim(); });
+    FELDER.forEach(f => { const e = $(`[data-fehler="${f.key}"]`), fehlt = f.pflicht && !x[f.key]; e.hidden = !fehlt; e.textContent = fehlt ? `Bitte „${f.name}“ angeben.` : ''; if (fehlt && gut) { gut = false; $(`#f-${f.key}`).focus(); } });
+    if (!gut) return; k.disabled = true;
+    try { await Speicher.sichern(x); s.liste = await Speicher.alle(); TUN.zu(); s.suche = ''; $('[data-suche]').value = ''; inhalt(); meldung('Gespeichert.'); } catch (e) { k.disabled = false; meldung('Nicht gespeichert. Bitte noch einmal versuchen.'); }
+  },
+  async weg(k) { if (!k.dataset.sicher) { k.dataset.sicher = 1; k.textContent = 'Wirklich löschen'; return; } await Speicher.loeschen(s.offen.id); s.liste = await Speicher.alle(); TUN.zu(); inhalt(); meldung('Gelöscht.'); }
+};
+rahmen();
+$('#app').addEventListener('click', e => { const k = e.target.closest('[data-tu]'); if (k) TUN[k.dataset.tu](k); });
+$('#app').addEventListener('input', e => { if (e.target.matches('[data-suche]')) { s.suche = e.target.value; inhalt(); } });
+TUN.laden();
+</script>
+</body>
+</html>

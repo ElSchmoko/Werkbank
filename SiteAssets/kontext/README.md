@@ -2,7 +2,7 @@
 
 Diese Dateien sagen einem KI-Modell und jedem Menschen, wie wir Apps bauen: Gestaltung, Aufbau, Vorgehen, Schutz. Der Prompt aus der Werkbank verweist auf die Dateien, die für ein Projekt gelten.
 
-**So benutzen:** Lies zuerst alle Dateien, die im Prompt stehen, dann plane, dann baue. Bei Widersprüchen gilt: Prompt vor Datei, Datenschutz und Sicherheit vor allem anderen.
+**So benutzen:** Der Prompt trägt allein, er enthält das Wichtigste und die Startdatei als Code. Hier stehen die Einzelheiten. Modelle ohne Internetzugriff brauchen sie nicht. Bei Widersprüchen gilt: Prompt vor Datei, Datenschutz und Sicherheit vor allem anderen.
 
 | Datei | Worum es geht | Wann |
 |---|---|---|

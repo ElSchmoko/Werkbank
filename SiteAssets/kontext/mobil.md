@@ -9,7 +9,7 @@
 - Tabellen werden zu Listen (`kl-table--stack`). Dialoge nehmen die volle Breite.
 - Läuft im Browser, in der SharePoint-App und als Reiter in Teams.
 
-## Geprüft, wenn
+## Vor der Übergabe prüfen
 
 - [ ] Der wichtigste Ablauf geht einhändig bei 360 px.
 - [ ] Mit offener Tastatur bleibt der Knopf erreichbar.

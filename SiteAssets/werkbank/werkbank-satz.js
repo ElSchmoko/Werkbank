@@ -27,7 +27,7 @@
     function voll(k) { return M.luecken[k].viele ? w[k].length : w[k]; }
     WB.prompt.satz(p).forEach(function (teile) {
       var da = teile.filter(function (t) { if (voll(t[1]) || o.auf === t[1]) return true; if (M.luecken[t[1]].plus) leer.push(t[1]); return false; }); if (!da.length) return;
-      h += '<span class="wb-s">' + da.map(function (t, i) { return esc(i || t === teile[0] ? t[0] : t[0].replace(/^, rund /, 'Das nutzen rund ')) + wort(t[1], w, o) + esc(t[2] || ''); }).join('') + '.</span> ';
+      h += '<span class="wb-s">' + da.map(function (t, i) { return esc(i || t === teile[0] ? t[0] : t[0].replace(/^, rund /, 'Die App nutzen rund ')) + wort(t[1], w, o) + esc(t[2] || ''); }).join('') + '.</span> ';
       da.forEach(function (t) { if (M.luecken[t[1]].viele) leer.push(t[1]); });
     });
     leer = leer.filter(function (k) { return k !== o.auf; });
@@ -59,7 +59,7 @@
   function kontext(f) {
     var g = M.luecken.kontext;
     return '<div class="wb-frag wb-frag--kontext" data-frage="kontext">' + (f.echo ? '<p class="wb-echo">' + I('check') + '<span>' + esc(f.echo) + '</span></p>' : '') + '<h2 id="wb-frage-t">' + esc(g.frage) + '</h2><p class="wb-hilfe">' + esc(g.hilfe) + '</p>' + bausteine(f.liste, f) +
-      '<section class="wb-gruppe"><h3>Eigene Vorgaben</h3>' + (f.eigene.length ? '<ul class="wb-eigene">' + f.eigene.map(function (t, i) { return '<li><span>' + esc(t.k) + '</span><button type="button" data-weg="achte" data-i="' + i + '" aria-label="' + esc(t.k) + ' entfernen">' + I('close') + '</button></li>'; }).join('') + '</ul>' : '') +
+      '<section class="wb-gruppe"><h3>Noch etwas?</h3>' + (f.eigene.length ? '<ul class="wb-eigene">' + f.eigene.map(function (t, i) { return '<li><span>' + esc(t.k) + '</span><button type="button" data-weg="achte" data-i="' + i + '" aria-label="' + esc(t.k) + ' entfernen">' + I('close') + '</button></li>'; }).join('') + '</ul>' : '') +
       '<form class="wb-chat" data-chat><textarea data-schreib rows="1" aria-label="Eigene Vorgabe" placeholder="' + esc(g.bsp) + '">' + esc(f.text || '') + '</textarea><button type="submit" aria-label="Hinzufügen" title="Hinzufügen">' + I('send') + '</button></form></section>' +
       '<div class="wb-frag__fuss">' + (f.zurueck ? '<button class="kl-link" type="button" data-zurueck>Zurück</button>' : '<span></span>') + '<button class="kl-btn" type="button" data-weiter>Fertig</button></div></div>';
   }
@@ -80,15 +80,16 @@
   /* Mitlesen: der echte Prompt. Die Aufgabe liegt offen, eingefärbt nach Antwort; der Rest ist zugeklappt und lässt sich öffnen. */
   var offen = {};
   function lesen(r, o) {
-    var h = '', teile = r.teile, seks = [], n = teile.filter(function (x) { return x.bst; }).length; teile.forEach(function (x) { if (seks.indexOf(x.sek) < 0) seks.push(x.sek); });
+    var h = '', teile = r.teile, seks = [], n = teile.filter(function (x) { return x.bst && x.bst !== 'links'; }).length; teile.forEach(function (x) { if (seks.indexOf(x.sek) < 0) seks.push(x.sek); });
     function zeile(x) {
-      var f = x.q === 'auto' ? '' : (M.luecken[x.q] || {}).farbe, t = x.t.trim(), m = x.bst && t.match(/^### (.*)\n([\s\S]*)$/);
+      var f = x.q === 'auto' ? '' : (M.luecken[x.q] || {}).farbe, t = x.t.trim().replace(WB.prompt.MARKE, 'Klar-Kern (CSS) und lauffähiges Grundgerüst. Beim Kopieren wird der Code eingesetzt.'), m = x.bst && t.match(/^### (.*)\n([\s\S]*)$/);
       return '<p class="' + (f ? 'wb-z wb-z--' + f : 'wb-z') + (x.kopf ? ' is-kopf' : '') + (m ? ' is-block' : '') + (o.probe && o.probe === x.q ? ' is-neu' : '') + '" data-q="' + x.q + '">' + (m ? '<b>' + esc(m[1]) + '</b>\n' + esc(m[2]) : esc(t)).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>') + '</p>';
     }
+    var kb = Math.round((WB.startdatei || '').length / 1000);
     seks.forEach(function (k) {
       var l = teile.filter(function (x) { return x.sek === k; });
       if (k === 'kopf' || k === 'aufgabe' || !k) { h += l.filter(function (x) { return !(k === 'aufgabe' && x.kopf); }).map(zeile).join(''); return; }
-      h += '<details data-sek="' + k + '"' + (offen[k] ? ' open' : '') + '><summary>' + esc(l[0].t.replace(/^\s*## /, '')) + (k === 'kontext' ? '<small>' + n + (n === 1 ? ' Baustein' : ' Bausteine') + '</small>' : '') + I('chevron-down') + '</summary>' + l.slice(1).map(zeile).join('') + '</details>';
+      h += '<details data-sek="' + k + '"' + (offen[k] ? ' open' : '') + '><summary>' + esc(l[0].t.replace(/^\s*## /, '')) + (k === 'kontext' ? '<small>' + n + (n === 1 ? ' Baustein' : ' Bausteine') + '</small>' : k === 'start' ? '<small>' + kb + '.000 Zeichen Code</small>' : '') + I('chevron-down') + '</summary>' + l.slice(1).map(zeile).join('') + '</details>';
     });
     return '<div class="wb-blatt' + (o.probe ? ' is-probe' : '') + '">' + h + '</div>';
   }

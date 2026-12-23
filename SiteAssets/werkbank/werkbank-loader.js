@@ -8,7 +8,7 @@
  */
 (function (W, D) {
   'use strict';
-  var V = '4.4.0';
+  var V = '4.5.0';
   var cfg = W.WERKBANK_CONFIG || {};
   var me = D.currentScript || [].slice.call(D.querySelectorAll('script[src*="werkbank-loader"]')).pop();
   var base = cfg.base || (me && me.src ? me.src.split('?')[0].replace(/[^/]*$/, '') : '');
@@ -34,6 +34,7 @@
 
   var ready = W.__werkbankReady || (W.__werkbankReady = (W.Klar ? Promise.resolve() : js(klar + 'klar.js'))
     .then(function () { return js(base + 'werkbank-methode.js?v=' + V); })
+    .then(function () { return js(base + 'werkbank-startdatei.js?v=' + V); })
     .then(function () { return js(base + 'werkbank-demo.js?v=' + V); })
     .then(function () { return js(base + 'werkbank-core.js?v=' + V); }));
 

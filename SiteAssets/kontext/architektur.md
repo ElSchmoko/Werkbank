@@ -20,7 +20,9 @@ index.html        Vorschau außerhalb von SharePoint
 PROJEKT.md        Beschreibung, Aufbau, Entscheidungen, Stand
 ```
 
-Ausgangspunkt ist die [Vorlage](vorlage/): [index.html](vorlage/index.html), [app.js](vorlage/app.js), [daten.js](vorlage/daten.js), [app.css](vorlage/app.css). Sie läuft sofort, zeigt Liste, Suche, Formular, Laden, leer und Fehler und kann Demo wie SharePoint. Bau darauf auf, statt neu zu beginnen. Kann der Chat nur eine Datei zeigen, führ sie zu einer HTML-Datei zusammen und behalte die Trennung im Code.
+Für den ersten Prototyp genügt eine Datei: [start.html](vorlage/start.html), mit dem Klar-Kern darin. Sie steht als Code im Prompt.
+
+Für die echte App ist der Ausgangspunkt die [Vorlage](vorlage/): [index.html](vorlage/index.html), [app.js](vorlage/app.js), [daten.js](vorlage/daten.js), [app.css](vorlage/app.css). Sie läuft sofort, zeigt Liste, Suche, Formular, Laden, leer und Fehler und kann Demo wie SharePoint. Bau darauf auf, statt neu zu beginnen. Kann der Chat nur eine Datei zeigen, führ sie zu einer HTML-Datei zusammen und behalte die Trennung im Code.
 
 ## Drei Betriebsarten
 
@@ -57,7 +59,7 @@ Die Oberfläche kennt nur die Schnittstelle `alle()`, `neu(x)`, `aendern(id, x, 
 - Keine Bibliothek, wenn 30 eigene Zeilen reichen. Braucht es eine, liegt sie als Datei bei uns, mit Version und Lizenz.
 - Lange Listen ab etwa 200 Zeilen seitenweise oder mit „Mehr anzeigen“.
 
-## Geprüft, wenn
+## Vor der Übergabe prüfen
 
 - [ ] Läuft im Demo-Modus ohne Netz und ohne Fehler in der Konsole.
 - [ ] Oberfläche und Speicher sind getrennt, `sharepoint` braucht keine Änderung an der Oberfläche.

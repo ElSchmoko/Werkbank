@@ -10,13 +10,13 @@ Für die Caritas gilt das **Gesetz über den Kirchlichen Datenschutz (KDG)** in 
 
 ## Bausteine zum Auswählen
 
-### Datensparsamkeit
+### Nur nötige Daten
 Jedes Feld braucht einen Zweck; ohne Zweck kein Feld. Auswahl statt Freitext, denn in Freitext landen Dinge, die niemand speichern wollte. Neben Freitextfeldern steht: „Bitte keine Gesundheitsangaben.“ Geburtsjahr oder Altersgruppe statt Geburtsdatum, wenn es reicht.
 
-### Zugriff nach Rolle
+### Wer sieht was
 Vor dem Bauen eine Tabelle: Rolle, sieht, ändert, löscht. Durchgesetzt wird über **Listenrechte**, nicht über Ausblenden in der App. Personenbezogene Spalten, die nicht alle sehen dürfen, liegen in einer eigenen Liste mit eigenen Rechten.
 
-### Löschfrist
+### Löschfristen
 Jeder Eintrag hat ein Datum, ab dem die Frist läuft. Die Verwaltung zeigt, was fällig ist, und löscht oder anonymisiert nach Bestätigung. An Papierkorb, Versionsverlauf und Exporte denken, auch dort liegen Daten.
 
 ### Pseudonymisierung
@@ -31,14 +31,14 @@ Eigenes, nicht vorangekreuztes Feld mit klarem Zweck. Gespeichert werden Zeitpun
 ### Auskunft und Export
 Die Verwaltung findet alles zu einer Person über alle Listen und gibt es als lesbare Datei aus. Berichtigen und Löschen gehen von dort.
 
-### Information
+### Datenschutzhinweis
 Kurzer Hinweis direkt am Formular: wofür, wie lange, wer es sieht, an wen man sich wendet, dazu der Link zur Datenschutzerklärung.
 
 ## Nicht machen
 
 Personendaten in Adressen, Dateinamen, Fehlermeldungen, Konsole oder Browser-Speicher. Personendaten an fremde Dienste, auch nicht an Schrift-, Karten- oder KI-Dienste. Echte Daten als Testdaten.
 
-## Geprüft, wenn
+## Vor der Übergabe prüfen
 
 - [ ] Für jedes Feld ist der Zweck genannt.
 - [ ] Die Rollentabelle stimmt mit den Listenrechten überein.

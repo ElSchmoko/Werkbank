@@ -9,16 +9,16 @@ Grundsatz: Wir nutzen, was in Microsoft 365 schon enthalten ist. Alles andere br
 
 ## Bausteine zum Auswählen
 
-### Kostenübersicht im Plan
+### Kostenübersicht
 Eine Tabelle: Was, wofür, einmalig, pro Monat, wovon der Preis abhängt, kostenlose Alternative. Dazu der Aufwand für Pflege in Stunden pro Monat.
 
-### Obergrenze
+### Kostengrenze
 Verbrauch zählen (Aufrufe, Läufe, Credits), eine Grenze in der Verwaltung einstellen, bei 80 % warnen, bei 100 % stoppen. Die App läuft dann ohne die teure Funktion weiter.
 
-### Ausstieg
+### Daten mitnehmen
 Daten lassen sich vollständig in einem offenen Format mitnehmen. Festhalten, was beim Kündigen passiert.
 
-## Geprüft, wenn
+## Vor der Übergabe prüfen
 
 - [ ] Jede kostenpflichtige Stelle ist benannt und abschaltbar.
 - [ ] Die App läuft ohne genehmigte Zusatzkosten.
