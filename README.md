@@ -17,7 +17,11 @@ Heraus kommt ein Prompt, der allein trägt und mit jedem Modell funktioniert:
 5. Der Block, mit dem das Ergebnis zurück in die Werkbank kommt
 6. Die Startdatei als Code: Klar-Kern (CSS) und lauffähiges Grundgerüst
 
-Das Modell braucht keinen Internetzugriff. „Kontext als Datei“ lädt alle Einzelheiten zum Anhängen herunter.
+Das Modell braucht keinen Internetzugriff. Über dem Kopieren-Knopf wählt man den Umfang:
+
+- **Kompakt:** Alles steckt im Prompt, auch die Startdatei als Code. Geht in jedem Chat.
+- **Vollständig:** Der Prompt ist kürzer, dazu kommt eine Datei zum Hochladen mit allen gewählten Kontext-Dateien, dem ganzen Klar-Kit, seiner Beschreibung und den Vorlagen.
+
 Nach Änderungen an `kontext/vorlage/start.html` einmal `sh startdatei.sh` ausführen, sonst bleibt der alte Code im Prompt.
 Menschen und Stunden sind der Vergleichswert: Im Einsatz fragt die Bilanz noch einmal danach und zeigt, wie viele Stunden gespart sind.
 
