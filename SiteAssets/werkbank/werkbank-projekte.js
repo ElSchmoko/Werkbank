@@ -11,7 +11,7 @@
 
   WB.mountPortal = function (host) { var p = new Portal(host); p.start(); return p; };
 
-  function Portal(host) { this.host = host; host.classList.add('kl'); var l = ''; try { l = C.mode === 'demo' ? W.localStorage.getItem('wb-look') : ''; } catch (e) { l = ''; } K.look(host, l || C.look); this.items = []; this.mine = []; this.q = ''; }
+  function Portal(host) { this.host = host; host.classList.add('kl'); K.look(host, C.look); this.items = []; this.mine = []; this.q = ''; }
 
   Portal.prototype.start = async function () {
     var self = this;
@@ -44,7 +44,6 @@
 
   Portal.prototype.top = function () {
     return '<div class="kl-top"><span class="kl-kicker">Caritas Berlin<span class="kl-hide-sm"> · Digitalisierung</span></span><div class="kl-top__right">' +
-      (this.demo ? '<span class="kl-demo" title="Außerhalb von SharePoint werden Beispieldaten gezeigt">Demo-Daten</span>' : '') +
       '</div></div>';
   };
 
@@ -64,7 +63,7 @@
       '<div class="wb-idee__mehr"><label class="kl-field"><span class="kl-field__label">Dein Bereich <span class="kl-opt">(optional)</span></span><input class="kl-input" name="bereich" maxlength="200"></label>' +
       '<p class="kl-small">' + (this.user.name ? 'Wir melden uns bei dir: ' + esc([this.user.name, this.user.email].filter(Boolean).join(' · ')) : 'Wir melden uns bei dir.') + '</p></div></form></section>';
     h += '<div data-region="mine">' + this.mineHtml() + '</div>';
-    h += '<footer class="kl-foot"><span class="kl-meta">Quelle: ' + (this.demo ? 'Demo-Daten in diesem Browser' : 'Werkbank der Abteilung Digitalisierung') + '</span><span class="kl-meta">Stand ' + F.date(this.loadedAt || new Date(), 'time') + '</span></footer></div>';
+    h += '<footer class="kl-foot"><span class="kl-meta">Quelle: Werkbank der Abteilung Digitalisierung</span><span class="kl-meta">Stand ' + F.date(this.loadedAt || new Date(), 'time') + '</span></footer></div>';
     this.host.innerHTML = h;
     K.init(this.host);
   };

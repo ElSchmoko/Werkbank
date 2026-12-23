@@ -13,7 +13,8 @@ with sync_playwright() as p:
     t('Teaser auf jeder Karte',g.evaluate("[...document.querySelectorAll('.wb-board .kl-tile')].every(e=>e.querySelector('.kl-tile__text'))"))
     t('Icons tragen Text',g.evaluate("[...document.querySelectorAll('.kl-marks li')].every(e=>e.title&&e.querySelector('.kl-vh').textContent)"))
     g.click('.wb-legende [data-m=ki]'); t('Filter KI: 2 Karten hell',g.evaluate("document.querySelectorAll('.kl-tile[data-id]:not(.is-fade)').length")==2); g.click('.wb-legende [data-m=ki]')
-    g.click('[data-look-set=papier]'); t('Papier',g.get_attribute('.kl[data-look]','data-look')=='papier'); g.reload(); g.wait_for_selector('.wb-board'); t('Look bleibt',g.get_attribute('.kl[data-look]','data-look')=='papier'); g.click('[data-look-set=karton]')
+    g.evaluate("localStorage.setItem('wb-look','papier')"); g.reload(); g.wait_for_selector('.wb-board'); t('Immer Karton, auch wenn früher ein anderes Aussehen gewählt war',g.get_attribute('.kl[data-look]','data-look')=='karton'); t('Kein Umschalter, kein Demo-Hinweis',g.locator('.kl-looks,.kl-demo').count()==0 and 'Demo' not in g.inner_text('[data-werkbank]'))
+    g.evaluate('scrollTo(0,0)')
     g.drag_and_drop('.kl-tile:has-text("Raumbuchung")','.wb-col--klaeren'); g.wait_for_timeout(300); t('Karte gezogen',g.locator('.wb-col--klaeren .kl-tile').count()==2)
     def prompt(): return g.evaluate("[...document.querySelectorAll('.wb-blatt .wb-z')].map(e=>e.textContent).join('\\n')")
     def block(j): return 'Fertig.\n```werkbank\n'+json.dumps(j,ensure_ascii=False)+'\n```'

@@ -6,7 +6,7 @@
   'use strict';
   var WB = W.WB = W.WB || {};
   var M = WB.method;
-  WB.version = '4.5.0';
+  WB.version = '4.5.1';
 
   /* ------------------------------------------------------------------ Konfiguration */
   var C = WB.config = Object.assign({

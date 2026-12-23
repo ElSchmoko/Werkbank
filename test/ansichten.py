@@ -6,7 +6,7 @@ want=sys.argv[1:]
 with sync_playwright() as p:
     b=browser(p)
     for dev,vw,vh,sc in (('d',1440,900,1),('m',390,844,2)):
-        for look in ('karton','klar','papier'):
+        for look in ('karton',):
             c=b.new_context(viewport={'width':vw,'height':vh},device_scale_factor=sc,is_mobile=dev=='m',has_touch=dev=='m')
             c.add_init_script("try{localStorage.setItem('wb-look','%s')}catch(e){}"%look); g=c.new_page()
             g.on('pageerror',lambda e:print('ERR',e)); g.on('console',lambda m:m.type=='error' and 'favicon' not in m.text and print('CON',m.text[:200]))
