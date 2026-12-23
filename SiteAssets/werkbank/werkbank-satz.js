@@ -1,6 +1,6 @@
-/*! Werkbank – Satz 4.2
- * Der Prompt als Satz mit Lücken. In jede Lücke kann man direkt schreiben oder etwas Fertiges wählen.
- * Jede Wahl zeigt, was sie in den Prompt schreibt. Daneben liest man mit, was Claude bekommt.
+/*! Werkbank – Fragen und Satz 4.3
+ * Eine Frage nach der anderen, beantwortet wie im Chat: schreiben und abschicken. Darunter stehen Abkürzungen.
+ * Die Antworten werden zu einem Satz. Jedes farbige Wort lässt sich antippen und ändern.
  */
 (function (W) {
   'use strict';
@@ -9,43 +9,46 @@
   var ruhig = W.matchMedia && W.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function finger() { return !!(W.matchMedia && W.matchMedia('(hover:none)').matches); }
 
-  /* o = {auf: offene Lücke, can} */
-  function luecke(key, w, o) {
-    var g = M.luecken[key], v = w[key], auf = o.auf === key, h = '', ro = o.can === false;
-    function feld(text, leer, cls) {
-      return '<span class="wb-l wb-l--' + g.farbe + (text ? '' : ' is-leer') + (g.frei ? ' is-frei' : '') + (auf ? ' is-auf' : '') + (cls || '') + '"' + (ro ? '' : ' data-luecke="' + key + '" role="textbox" tabindex="0" contenteditable="' + (auf ? 'plaintext-only' : 'false') + '" spellcheck="false" aria-label="' + esc(g.frage) + '"') + ' data-leer="' + esc(leer) + '">' + esc(text) + '</span>';
+  /* ---------------------------------------------------------------- Satz: wächst mit jeder Antwort */
+  function wort(key, w, o) {
+    var g = M.luecken[key], v = w[key], auf = o.auf === key, ro = o.can === false, h = '';
+    if (!g.viele) {
+      if (!v) return '<span class="wb-l wb-l--' + g.farbe + ' is-leer" data-gruppe="' + key + '" aria-hidden="true"><i></i><i></i><i></i></span>';
+      return '<span class="wb-l wb-l--' + g.farbe + (auf ? ' is-auf' : '') + '" data-gruppe="' + key + '" data-wert="' + esc(v) + '"' + (ro ? '' : ' data-luecke="' + key + '" role="button" tabindex="0" title="Ändern"') + '>' + esc(U.trunc(v, 160)) + '</span>';
     }
-    if (!g.viele) return '<span data-gruppe="' + key + '">' + (ro && !v ? '…' : feld(v || '', g.leer)) + '</span>';
     v.forEach(function (x, i) {
       var tx = U.trunc(x.k.replace(/\.$/, ''), x.idee ? 400 : 90), sp = tx.lastIndexOf(' ') + 1;
-      h += '<span class="wb-l wb-l--' + g.farbe + (x.offen ? ' is-offen' : '') + '" data-stueck="' + esc(x.k) + '" title="' + esc(x.p) + '">' + esc(tx.slice(0, sp)) + '<span class="wb-nb">' + esc(tx.slice(sp)) + (ro ? '' : '<button type="button" data-weg="' + key + '" data-i="' + i + '" aria-label="' + esc(x.k) + ' entfernen">' + I('close') + '</button>') + '</span></span> ';
+      h += (i ? ' ' : '') + '<span class="wb-l wb-l--' + g.farbe + (x.offen ? ' is-offen' : '') + '" data-gruppe="' + key + '" data-wert="' + esc(x.k) + '" title="' + esc(x.p) + '">' + esc(tx.slice(0, sp)) + '<span class="wb-nb">' + esc(tx.slice(sp)) + (ro ? '' : '<button type="button" data-weg="' + key + '" data-i="' + i + '" aria-label="' + esc(x.k) + ' entfernen">' + I('close') + '</button>') + '</span></span>';
     });
-    return '<span data-gruppe="' + key + '">' + h + (ro ? (v.length ? '' : '…') : feld('', v.length ? (auf ? g.mehr : '+') : g.leer, v.length ? ' is-mehr' : '')) + '</span>';
+    return h + (auf ? (v.length ? ' ' : '') + '<span class="wb-l wb-l--' + g.farbe + ' is-leer" aria-hidden="true"><i></i><i></i><i></i></span>' : '');
   }
-  /* Punkte und Wörter dazwischen bleiben stehen; nur die Lücken ändern sich */
   function satz(p, w, o) {
-    var t = WB.prompt.satz(p), h = '';
-    for (var i = 0; i < t.length; i++) {
-      if (typeof t[i] === 'string') { h += esc(t[i]); continue; }
-      var nach = typeof t[i + 1] === 'string' ? (t[i + 1].match(/^[.,]/) || [''])[0] : ''; if (nach) t[i + 1] = t[i + 1].slice(1);
-      h += nach && !M.luecken[t[i].luecke].viele ? '<span class="wb-zus">' + luecke(t[i].luecke, w, o) + nach + '</span>' : luecke(t[i].luecke, w, o) + nach;
-    }
-    return '<p class="wb-satz">' + h + '</p>';
+    var h = '', leer = [];
+    function voll(k) { return M.luecken[k].viele ? w[k].length : w[k]; }
+    WB.prompt.satz(p).forEach(function (teile) {
+      var da = teile.filter(function (t) { if (voll(t[1]) || o.auf === t[1]) return true; if (M.luecken[t[1]].plus) leer.push(t[1]); return false; }); if (!da.length) return;
+      h += '<span class="wb-s">' + da.map(function (t, i) { return esc(i || t === teile[0] ? t[0] : t[0].replace(/^, etwa /, 'Das nutzen etwa ')) + wort(t[1], w, o) + esc(t[2] || ''); }).join('') + '.</span> ';
+      da.forEach(function (t) { if (M.luecken[t[1]].viele) leer.push(t[1]); });
+    });
+    leer = leer.filter(function (k) { return k !== o.auf; });
+    return '<div class="wb-satz' + (h ? '' : ' is-leer') + '">' + h + '</div>' + (o.can === false || !o.plus || !leer.length ? '' : '<div class="wb-plus">' + leer.map(function (k) { return '<button type="button" data-luecke="' + k + '">' + I('plus') + M.luecken[k].plus + '</button>'; }).join('') + '</div>');
   }
 
-  /* Auswahl zur offenen Lücke */
-  function wahl(key, liste, w, o) {
-    if (!key) return '';
-    var g = M.luecken[key], voll = g.viele ? w[key].length : w[key];
-    return '<div class="wb-wahl"><div class="wb-wahl__kopf"><h2>' + esc(g.frage) + '</h2><button class="wb-zu" type="button" data-zu aria-label="Schließen">' + I('close') + '</button></div>' +
-      '<button class="wb-selbst" type="button" data-selbst>' + I('edit') + 'Selbst schreiben</button>' + (liste.length ? '<div class="wb-wahl__liste">' + liste.map(function (x, i) {
-        var an = !g.viele && x.k === w[key];
-        return '<button class="wb-opt wb-opt--' + g.farbe + '" type="button" data-wahl="' + i + '" aria-pressed="' + an + '"><b>' + esc(U.trunc(x.k, 80)) + (x.von ? '<em>' + esc(x.von === 'Claude' ? 'Claudes Vorschlag' : x.von === 'Notiz' ? 'Aus den Notizen' : 'Aus der Beschreibung') + '</em>' : '') + '</b>' + (x.p === x.k ? '' : '<span>' + esc(x.p) + '</span>') + '</button>';
+  /* ---------------------------------------------------------------- Frage: Schreibfeld zuerst, darunter Abkürzungen */
+  /* f = {key, frage, hilfe, bsp, text, liste, echo, nr, von, zurueck, weiter} */
+  function frage(f) {
+    var g = M.luecken[f.key];
+    return '<div class="wb-frag" data-frage="' + f.key + '">' + (f.von ? '<div class="wb-punkte" role="img" aria-label="Frage ' + f.nr + ' von ' + f.von + '">' + Array.apply(null, Array(f.von)).map(function (x, i) { return '<i' + (i < f.nr - 1 ? ' class="is-da"' : i === f.nr - 1 ? ' class="is-jetzt"' : '') + '></i>'; }).join('') + '</div>' : '') +
+      (f.echo ? '<p class="wb-echo">' + I('check') + '<span>' + esc(f.echo) + '</span></p>' : '') + '<h2 id="wb-frage-t">' + esc(f.frage) + '</h2>' + (f.hilfe ? '<p class="wb-hilfe">' + esc(f.hilfe) + '</p>' : '') +
+      (g.nurWahl ? '' : '<form class="wb-chat' + (g.zahl ? ' wb-chat--zahl' : '') + '" data-chat>' + (g.zahl ? '<input data-schreib inputmode="decimal" autocomplete="off" aria-labelledby="wb-frage-t" placeholder="' + esc(f.bsp) + '" value="' + esc(f.text || '') + '"><span>' + g.zahl[1] + '</span>'
+        : '<textarea data-schreib rows="1" aria-labelledby="wb-frage-t" placeholder="' + esc(f.bsp) + '">' + esc(f.text || '') + '</textarea>') + '<button type="submit" aria-label="Antworten" title="Antworten">' + I('send') + '</button></form>') +
+      (f.liste.length ? '<div class="wb-kurz' + (g.zahl ? ' wb-kurz--zahl' : '') + '">' + f.liste.map(function (x, i) {
+        return '<button class="wb-opt wb-opt--' + g.farbe + '" type="button" data-wahl="' + i + '" aria-pressed="' + !!x.an + '">' + (x.von ? '<em>' + esc(x.von === 'Claude' ? 'Claudes Vorschlag' : x.von === 'Notiz' ? 'Aus den Notizen' : 'Aus der Beschreibung') + '</em>' : '') + '<b>' + esc(U.trunc(x.k, 80)) + (x.start ? ' …' : '') + '</b>' + (x.p && x.p !== x.k ? '<span>' + esc(x.p) + '</span>' : '') + '</button>';
       }).join('') + '</div>' : '') +
-      '<div class="wb-wahl__fuss"><button class="kl-btn" type="button" data-weiter>' + (voll ? 'Weiter' : 'Überspringen') + I('arrow-right') + '</button></div></div>';
+      '<div class="wb-frag__fuss">' + (f.zurueck ? '<button class="kl-link" type="button" data-zurueck>Zurück</button>' : '<span></span>') + (f.weiter ? '<button class="kl-link" type="button" data-weiter>' + esc(f.weiter) + '</button>' : '') + '</div></div>';
   }
 
-  /* Mitlesen: der echte Prompt, eingefärbt nach der Lücke, aus der eine Zeile kommt */
+  /* Mitlesen: der echte Prompt, eingefärbt nach der Antwort, aus der eine Zeile kommt */
   function lesen(r, o) {
     return '<div class="wb-blatt' + (o.probe ? ' is-probe' : '') + '">' + r.teile.map(function (x) {
       var f = x.q === 'auto' ? '' : (M.luecken[x.q] || {}).farbe;
@@ -53,57 +56,47 @@
     }).join('') + '</div>';
   }
 
-  /* h = {auf(key), schreib(key, text), fertig(key), nimm(key, option), weg(key, i), weiter(), probe(option|null), liste(), offen()} */
+  /* h = {antwort(text), nimm(i), auf(key), weg(key, i), weiter(), zurueck(), probe(option|text|null), liste()} */
   function binden(box, h) {
-    var gewaehlt = null;
-    function feld() { return box.querySelector('.wb-l.is-auf[data-luecke]'); }
-    function cursor() { var f = feld(); if (!f) return; f.focus({preventScroll: true}); var r = document.createRange(), s = W.getSelection(); r.selectNodeContents(f); r.collapse(false); s.removeAllRanges(); s.addRange(r); }
-    function oeffne(k, tippen) { h.auf(k); if (tippen || !finger()) cursor(); else zeig(); }
-    function zeig() { var w = box.querySelector('.wb-wahl'); if (!w) return; var b = w.getBoundingClientRect(); if (b.top > innerHeight - 180) W.scrollBy({top: Math.min(b.top - innerHeight * .5, b.top - 80), behavior: ruhig ? 'auto' : 'smooth'}); }
-    /* Der gewählte Text fliegt aus der Liste in die Lücke und rastet ein */
-    function einrasten(k, von) {
-      var z = box.querySelectorAll('[data-gruppe="' + k + '"] .wb-l:not(.is-leer)'), e = z[z.length - 1]; if (!e || ruhig || !e.animate) return;
-      var b = e.getBoundingClientRect(); e.style.display = 'inline-block';
-      e.animate([{transform: 'translate(' + (von.left - b.left) + 'px,' + (von.top - b.top) + 'px)', opacity: .5}, {transform: 'translateY(-5px)', opacity: 1, offset: .7}, {transform: 'translateY(2px)', offset: .86}, {transform: 'none'}], {duration: 340, easing: 'cubic-bezier(.3,.7,.3,1)'}).onfinish = function () { e.style.display = ''; };
+    function feld() { return box.querySelector('[data-schreib]'); }
+    function hoch() { var f = feld(); if (f && f.tagName === 'TEXTAREA') { f.style.height = 'auto'; f.style.height = Math.min(f.scrollHeight, 220) + 'px'; } if (f) f.form.classList.toggle('is-voll', !!f.value.trim()); }
+    function cursor(auch) { hoch(); var f = feld(); if (!f || (finger() && !auch)) return; f.focus({preventScroll: true}); if (f.setSelectionRange) try { f.setSelectionRange(f.value.length, f.value.length); } catch (e) { /* Zahlfeld */ } }
+    function zeig() { var q = box.querySelector('.wb-frag,.wb-bereit'); if (!q) return; var b = q.getBoundingClientRect(); if (b.top < 0 || b.top > innerHeight * .6) W.scrollBy({top: b.top - Math.min(140, innerHeight * .18), behavior: ruhig ? 'auto' : 'smooth'}); }
+    /* Die Antwort fliegt aus dem Schreibfeld in den Satz */
+    function flug(von, tu) {
+      var alt = {}; [].forEach.call(box.querySelectorAll('[data-wert]'), function (e) { alt[e.getAttribute('data-gruppe') + '|' + e.getAttribute('data-wert')] = 1; });
+      tu(); if (ruhig) return;
+      [].forEach.call(box.querySelectorAll('.wb-satz [data-wert]'), function (e, i) {
+        if (alt[e.getAttribute('data-gruppe') + '|' + e.getAttribute('data-wert')] || !e.animate) return;
+        var b = e.getBoundingClientRect(), dx = von ? von.left - b.left : 0, dy = von ? von.top - b.top : 14; e.style.display = 'inline-block';
+        e.animate([{transform: 'translate(' + dx + 'px,' + dy + 'px)', opacity: .3}, {transform: 'translateY(-5px)', opacity: 1, offset: .72}, {transform: 'none'}], {duration: 380, easing: 'cubic-bezier(.3,.7,.3,1)'}).onfinish = function () { e.style.display = ''; };
+      });
+      var q = box.querySelector('.wb-frag,.wb-bereit'); if (q && q.animate) q.animate([{opacity: 0, transform: 'translateY(16px)'}, {opacity: 1, transform: 'none'}], {duration: 260, delay: 90, fill: 'backwards', easing: 'cubic-bezier(.2,.7,.2,1)'});
       try { if (navigator.vibrate) navigator.vibrate(8); } catch (x) { /* nicht überall */ }
     }
-    function nimm(i) {
-      var k = h.offen(), b = box.querySelector('[data-wahl="' + i + '"] b').getBoundingClientRect(), x = h.liste()[i]; if (!x) return;
-      gewaehlt = k; if (document.activeElement && box.contains(document.activeElement)) document.activeElement.blur(); gewaehlt = null;
-      h.nimm(k, x); einrasten(k, b); if (h.offen() && !finger()) cursor(); else if (h.offen()) zeig();
-    }
-    box.addEventListener('pointerdown', function (e) { if (e.target.closest('[data-wahl],[data-weiter],[data-zu],[data-weg]')) e.preventDefault(); });
+    function danach() { cursor(); zeig(); }
+    function ab() { var f = feld(), t = f && f.value.trim(); if (!t) { if (f) f.focus(); return; } var b = f.getBoundingClientRect(), war = document.activeElement === f; var gut = true; flug(b, function () { gut = h.antwort(t) !== false; }); if (!gut) { var c = feld(); if (c) { c.form.classList.remove('is-nein'); void c.offsetWidth; c.form.classList.add('is-nein'); c.focus(); } return; } cursor(war && !!feld()); zeig(); }
+    box.addEventListener('submit', function (e) { if (e.target.closest('[data-chat]')) { e.preventDefault(); e.stopPropagation(); ab(); } });
     box.addEventListener('click', function (e) {
       var t = e.target, a = function (n) { var x = t.closest('[' + n + ']'); return x && box.contains(x) ? x : null; }, x;
       if ((x = a('data-weg'))) return h.weg(x.getAttribute('data-weg'), +x.getAttribute('data-i'));
-      if ((x = a('data-wahl'))) return nimm(+x.getAttribute('data-wahl'));
-      if (a('data-zu')) { h.fertig(); return h.auf(''); }
-      if (a('data-weiter')) { h.fertig(); h.weiter(); if (h.offen() && !finger()) cursor(); return; }
-      if (a('data-selbst')) return cursor();
-      if ((x = a('data-luecke'))) { var k = x.getAttribute('data-luecke'); if (h.offen() === k) { if (document.activeElement !== feld()) cursor(); return; } h.fertig(); oeffne(k); }
+      if ((x = a('data-wahl'))) {
+        var o = h.liste()[+x.getAttribute('data-wahl')]; if (!o) return;
+        if (o.start) { var f = feld(); f.value = o.start; h.probe(o.start); cursor(true); return; }
+        var b = x.getBoundingClientRect(); flug(b, function () { h.nimm(o); }); return danach();
+      }
+      if (a('data-weiter')) { flug(null, h.weiter); return danach(); }
+      if (a('data-zurueck')) { flug(null, h.zurueck); return danach(); }
+      if ((x = a('data-luecke'))) { var k = x.getAttribute('data-luecke'); flug(null, function () { h.auf(k); }); return danach(); }
     });
-    box.addEventListener('focusin', function (e) { var x = e.target.closest && e.target.closest('[data-luecke]'); if (x && !gewaehlt && x.matches(':focus-visible') && h.offen() !== x.getAttribute('data-luecke') && box._tab) { box._tab = false; h.fertig(); oeffne(x.getAttribute('data-luecke'), true); } });
     box.addEventListener('keydown', function (e) {
-      box._tab = e.key === 'Tab'; var x = e.target.closest && e.target.closest('[data-luecke]'); if (!x) { if (e.key === 'Escape' && h.offen()) h.auf(''); return; }
-      if (e.key === 'Enter') { e.preventDefault(); if (h.offen() !== x.getAttribute('data-luecke')) return oeffne(x.getAttribute('data-luecke'), true); var viele = M.luecken[h.offen()].viele, voll = x.textContent.trim(); if (viele) { gewaehlt = 1; x.blur(); gewaehlt = null; } h.fertig(); if (viele && voll) { h.auf(h.offen()); cursor(); } else { h.weiter(); if (h.offen()) cursor(); } }
-      else if (e.key === 'Escape') { e.preventDefault(); h.fertig(); h.auf(''); }
-      else if (e.key === 'ArrowDown') { var b = box.querySelector('[data-wahl]'); if (b) { e.preventDefault(); b.focus(); } }
+      if (e.target.matches('[data-schreib]') && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); return ab(); }
+      if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('span[data-luecke]')) { e.preventDefault(); e.target.click(); }
     });
-    box.addEventListener('input', function (e) { var x = e.target.closest('[data-luecke]'); if (!x) return; var t = x.textContent.replace(/\s+/g, ' '); x.classList.toggle('is-leer', !t.trim()); if (!t.trim() && x.innerHTML) x.innerHTML = ''; h.schreib(x.getAttribute('data-luecke'), t.trimStart()); });
-    box.addEventListener('focusout', function (e) { var x = e.target.closest && e.target.closest('[data-luecke]'); if (x && !gewaehlt && x.isConnected) h.fertig(true); });
-    ['mouseover', 'focusin'].forEach(function (n) { box.addEventListener(n, function (e) { var x = e.target.closest && e.target.closest('[data-wahl]'); if (finger() || (n === 'mouseover' && !x && !box._probe)) return; var i = x ? +x.getAttribute('data-wahl') : -1; if (box._probe === i) return; box._probe = i; h.probe(x ? h.liste()[i] : null); }); });
-    box.addEventListener('mouseleave', function () { box._probe = -1; h.probe(null); });
-    return function () { if (!finger()) cursor(); };
+    box.addEventListener('input', function (e) { if (e.target.matches('[data-schreib]')) { hoch(); h.probe(e.target.value.trim() || null); } });
+    ['mouseover', 'focusin'].forEach(function (n) { box.addEventListener(n, function (e) { if (finger()) return; var x = e.target.closest && e.target.closest('[data-wahl]'), i = x ? +x.getAttribute('data-wahl') : -1; if (box._probe === i || (i < 0 && box._probe == null)) return; box._probe = i; var o = x && h.liste()[i]; if (o) h.probe(o); else { var f = feld(); h.probe((f && f.value.trim()) || null); } }); });
+    box.addEventListener('mouseleave', function () { if (box._probe == null || box._probe < 0) return; box._probe = -1; var f = feld(); h.probe((f && f.value.trim()) || null); });
+    return {cursor: cursor, hoch: hoch};
   }
-  /* Tauscht nur Lücken, die sich geändert haben; wo gerade geschrieben wird, bleibt alles stehen */
-  function tausche(box, html) {
-    var t = document.createElement('div'); t.innerHTML = html;
-    var a = box.querySelectorAll('[data-gruppe]'), b = t.querySelectorAll('[data-gruppe]'); if (a.length !== b.length) { box.innerHTML = html; return; }
-    [].forEach.call(b, function (n, i) {
-      var e = a[i], f = document.activeElement; if (e.innerHTML === n.innerHTML) return; if (e.contains(f) && f.isContentEditable && f.classList.contains('is-auf') && n.querySelector('.is-auf')) return;
-      var alt = [].map.call(e.querySelectorAll('[data-stueck]'), function (x) { return x.getAttribute('data-stueck'); }); e.innerHTML = n.innerHTML;
-      if (!ruhig) [].forEach.call(e.querySelectorAll('[data-stueck]'), function (x) { if (alt.indexOf(x.getAttribute('data-stueck')) < 0) x.classList.add('is-frisch'); });
-    });
-  }
-  WB.satz = {satz: satz, wahl: wahl, lesen: lesen, binden: binden, tausche: tausche};
+  WB.satz = {satz: satz, frage: frage, lesen: lesen, binden: binden};
 })(window);

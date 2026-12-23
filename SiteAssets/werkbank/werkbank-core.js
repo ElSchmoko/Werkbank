@@ -6,7 +6,7 @@
   'use strict';
   var WB = W.WB = W.WB || {};
   var M = WB.method;
-  WB.version = '4.2.0-entwurf';
+  WB.version = '4.3.0-entwurf';
 
   /* ------------------------------------------------------------------ Konfiguration */
   var C = WB.config = Object.assign({
@@ -16,7 +16,7 @@
       projekte: 'WB_Projekte', entscheidungen: 'WB_Entscheidungen', sessions: 'WB_Sessions',
       bausteine: 'WB_Bausteine', ideen: 'WB_Ideen', portfolio: 'WB_Portfolio'
     },
-    demoKey: 'werkbank-demo-v6',
+    demoKey: 'werkbank-demo-v7',
     look: 'karton',           /* karton | klar | papier */
     bilder: 'SiteAssets/werkbank/bilder',  /* Ordner für Bildschirmfotos, auf der Website der Werkbank */
     portalUrl: null           /* Adresse der Projekte-Seite im Intranet, für Links */
@@ -415,10 +415,7 @@
     return (bausteine || []).filter(function (b) { return b.aktiv; }).sort(function (a, b) { return (a.sort || 0) - (b.sort || 0); })
       .map(function (b) { return '## ' + b.name + '\n' + b.inhalt.trim(); }).join('\n\n');
   };
-  /* Der Satz eines Schritts als Liste: Text oder {luecke} */
-  P.satz = function (p) {
-    return M.saetze[(M.phase(p.phase) || M.phases[0]).satz].split(/(@\w+)/).filter(Boolean).map(function (t) { return t.charAt(0) === '@' ? {luecke: t.slice(1)} : t; });
-  };
+  P.satz = function (p) { return M.saetze[(M.phase(p.phase) || M.phases[0]).satz]; };
   P.vorschlaege = function (p) {
     var d = p.daten || {}, w = (Array.isArray(d['bauen.weiter']) ? d['bauen.weiter'] : []).slice(0, 3);
     if (!w.length && val(d, 'bauen.naechstes')) w = [{titel: val(d, 'bauen.naechstes')}];
@@ -431,7 +428,7 @@
     var d = p.daten || {}, w = {}, no = Array.isArray(d['projekt.notizen']) ? d['projekt.notizen'] : [];
     w.achte = WB.merkmale(p).map(function (x) { return {k: x.m.satz, p: x.zeile, merkmal: x.m.key, offen: x.offen}; }).concat((d['projekt.achte'] || []).map(function (t) { return {k: t, p: t, eigen: true}; }));
     if (M.phaseIndex(p.phase) < 2) {
-      ['wer', 'was', 'heute', 'klappt', 'ohne'].forEach(function (k) { w[k] = val(d, 'klaeren.' + M.luecken[k].feld).replace(/\.$/, ''); });
+      ['was', 'wer', 'ablauf', 'womit', 'zuerst', 'leute', 'stunden', 'klappt', 'ohne'].forEach(function (k) { w[k] = val(d, 'klaeren.' + M.luecken[k].feld).replace(/\.$/, ''); });
       w.dazu = val(d, 'idee.idee') ? [{k: val(d, 'idee.idee'), p: val(d, 'idee.idee'), idee: true}] : []; return w;
     }
     var s = d['projekt.satz'] || {}, arten = P.arten(p), v = P.vorschlaege(p), erste = !v.length && !val(d, 'bauen.stand'), a = arten[0];
@@ -452,11 +449,15 @@
     if (key === 'art') return P.arten(p).map(function (x) { return {k: x.satz, p: x.regel}; });
     if (key === 'achte') return WB.method.merkmale.filter(function (m) { return M.flags(d).indexOf(m.key) < 0; }).map(function (m) { return {k: m.satz, p: m.offen, merkmal: m.key, icon: m.icon}; });
     if (key === 'dazu') { auf(ph.dazu); return out.filter(function (o) { return !w.dazu.some(function (x) { return x.k === o.k; }); }); }
+    if (key === 'was' && !ab) return M.typen.filter(function (t) { return t.name; }).map(function (t) { return {k: t.name, p: t.lang.split('. ')[0], start: t.satz + ' für ', satz: t.satz}; });
+    if (g.typ) { auf(M.typ(val(d, 'klaeren.typ') || M.typVon(w.was))[key]); return out; }
     if (key === 'was' && ab) {
       if (a && a.vorschlaege) P.vorschlaege(p).forEach(function (x) { out.push({k: x.titel, p: x.fertig ? 'Es klappt, wenn ' + x.fertig : x.titel, von: 'Claude'}); });
       if (a && a.vorschlaege && !val(d, 'bauen.stand')) auf([M.ersteVersion]);
       if (a && a.notizen) (d['projekt.notizen'] || []).slice(0, 3).forEach(function (n) { out.push({k: n.t, p: M.lang(n.t, [ph.dazu]), von: 'Notiz'}); });
-      auf(a && a.wahl); return out;
+      P.arten(p).forEach(function (x) { if (x.kurz) out.push(x.start ? {k: x.kurz, p: x.regel, start: x.start} : {k: x.kurz, p: x.wahl[0][1], art: x.satz, was: x.wahl[0][0]}); });
+      /* Eigene Vorschläge reichen; die allgemeinen kommen nur, wenn es sonst nichts gibt */
+      if (a && !a.kurz && !out.some(function (o) { return o.von; })) auf(a.wahl); return out.slice(0, 6);
     }
     if (key === 'klappt' && ab) {
       var tr = P.vorschlaege(p).filter(function (x) { return x.titel === w.was && x.fertig; })[0]; if (tr) out.push({k: tr.fertig, p: tr.fertig, von: 'Claude'});
@@ -467,14 +468,13 @@
   };
   P.lang = function (key, t, p, w) {
     var a = p && w && P.art(p, w.art);
-    return M.lang(t, key === 'klappt' ? [M.luecken.klappt.wahl, M.ziele] : key === 'was' ? [p && M.phaseIndex(p.phase) >= 2 ? [M.ersteVersion].concat((a && a.wahl) || [], (a && a.notizen && (M.phase(p.phase) || {}).dazu) || []) : M.luecken.was.wahl] : [M.luecken[key].wahl]);
+    return M.lang(t, key === 'klappt' ? [M.luecken.klappt.wahl, M.ziele] : key === 'was' ? [p && M.phaseIndex(p.phase) >= 2 ? [M.ersteVersion].concat((a && a.wahl) || [], (a && a.notizen && (M.phase(p.phase) || {}).dazu) || []) : M.typen.map(function (x) { return [x.satz, x.lang]; })] : M.luecken[key].typ ? M.typen.map(function (x) { return x[key]; }) : M.luecken[key].zahl ? [] : [M.luecken[key].wahl]);
   };
   P.steckbrief = function (d) {
-    var zu = {fuerwen: 'wer', bedarfe: 'was', problem: 'heute', fertig: 'klappt', nicht: 'ohne'};
-    return M.steckbrief.map(function (f) { var v = val(d, 'klaeren.' + f.key); return v ? f.label + ': ' + punkt(P.lang(zu[f.key], v).replace(/\s*\n+\s*/g, ' / ')) : ''; }).filter(Boolean).concat(val(d, 'klaeren.abweichungen') ? ['Technik: ' + punkt(val(d, 'klaeren.abweichungen'))] : []).join('\n');
+    return M.steckbrief.map(function (f) { var v = val(d, 'klaeren.' + f.key); return v ? f.label + ': ' + punkt(P.lang(f.luecke, v).replace(/\s*\n+\s*/g, ' / ')) : ''; }).filter(Boolean).concat(val(d, 'klaeren.abweichungen') ? ['Technik: ' + punkt(val(d, 'klaeren.abweichungen'))] : []).join('\n');
   };
   function punkt(t) { t = String(t || '').trim(); return /[.!?…“]$/.test(t) ? t : t + '.'; }
-  /* opts: {werte, bitte, mitRegeln}; ctx: {entscheidungen, bausteine}
+  /* opts: {werte, mitRegeln}; ctx: {entscheidungen, bausteine}
      Gibt den Prompt in Teilen zurück: q = aus welcher Lücke, auto = kommt von selbst dazu. Reihenfolge wie im Satz. */
   P.build = function (p, opts, ctx) {
     opts = opts || {}; ctx = ctx || {};
@@ -482,13 +482,15 @@
     function neu(q, t, x) { if (t) T.push(Object.assign({q: q, t: t}, x || {})); }
     function lang(k) { return P.lang(k, w[k], p, w); }
     var achte = function () { if (w.achte.length) neu('achte', 'Wichtig: ' + w.achte.map(function (x) { return punkt(x.p); }).join(' ')); };
-    neu('auto', '# ' + p.titel + ' · ' + ph.label + (p.version ? ' · v' + p.version : ''), {kopf: true});
+    neu('auto', '# ' + p.titel + ' · ' + (ab ? ph.label : 'Erster Prototyp') + (p.version ? ' · v' + p.version : ''), {kopf: true});
     if (!ab) {
-      neu('auto', opts.bitte ? opts.bitte.auftrag : ph.auftrag);
-      neu('wer', w.wer && 'Für wen: ' + punkt(lang('wer'))); neu('was', w.was && 'Was: ' + punkt(lang('was'))); neu('heute', w.heute && 'Bisher: ' + punkt(lang('heute')));
-      neu('klappt', w.klappt && 'Es klappt, wenn: ' + punkt(lang('klappt'))); achte(); neu('ohne', w.ohne && 'Erst mal ohne: ' + punkt(lang('ohne')));
-      if (w.dazu.length) neu('dazu', 'Außerdem: ' + w.dazu.map(function (x) { return x.p; }).join(' '));
-      var f = ['wer', 'was', 'heute', 'klappt'].filter(function (k) { return !w[k]; }); if (f.length) neu('auto', f.length === 4 && !w.dazu.length ? 'Frag mich, was ich vorhabe.' : 'Das fehlt noch: ' + f.map(function (k) { return M.luecken[k].frage; }).join(' '));
+      neu('auto', ph.auftrag);
+      neu('was', w.was && 'Was: ' + punkt(lang('was'))); neu('wer', w.wer && 'Für wen: ' + punkt(lang('wer'))); neu('leute', w.leute && 'Nutzung: etwa ' + w.leute + '.');
+      neu('ablauf', w.ablauf && 'Ablauf: ' + punkt(lang('ablauf'))); neu('womit', w.womit && 'Daten: ' + punkt(lang('womit'))); neu('zuerst', w.zuerst && 'Zuerst sichtbar: ' + punkt(lang('zuerst')));
+      neu('stunden', w.stunden && 'Heute kostet das ' + w.stunden + ' pro Woche. Das soll deutlich weniger werden.'); achte();
+      if (w.klappt || w.was) neu(w.klappt ? 'klappt' : 'auto', 'Es klappt, wenn: ' + (w.klappt ? punkt(lang('klappt')) : 'eine neue Person den Ablauf ohne Hilfe einmal durchspielen kann.'));
+      neu('ohne', w.ohne && 'Erst mal ohne: ' + punkt(lang('ohne'))); if (w.dazu.length) neu('dazu', 'Außerdem: ' + w.dazu.map(function (x) { return x.p; }).join(' '));
+      var f = ['wer', 'ablauf', 'womit', 'zuerst'].filter(function (k) { return !w[k]; }); if (f.length && w.was) neu('auto', 'Entscheide selbst: ' + f.map(function (k) { return {wer: 'für wen', ablauf: 'den Ablauf', womit: 'die Daten', zuerst: 'was man zuerst sieht'}[k]; }).join(', ') + '.');
     } else {
       var a = P.art(p, w.art), no = w.dazu.filter(function (x) { return x.k !== w.was; }), dazu = function () { if (no.length) neu('dazu', (ph.key === 'erproben' ? 'Den Leuten fiel auf:' : 'Denk auch an (wenn es zu heute passt):') + '\n' + no.map(function (x) { return '- ' + x.p; }).join('\n')); };
       if (ph.key === 'erproben') dazu();
@@ -496,14 +498,21 @@
       neu('klappt', w.klappt && 'Es klappt, wenn: ' + punkt(lang('klappt'))); achte(); if (ph.key !== 'erproben') dazu();
       if (repo && d['projekt.datei']) neu('auto', 'Zuerst lesen: PROJEKT.md in ' + repo);
       else { var sb = P.steckbrief(d); neu('auto', sb && '## Beschreibung\n' + sb + (repo ? '\nLeg daraus PROJEKT.md in ' + repo + ' an.' : '')); var en = (ctx.entscheidungen || []).slice().sort(function (x, y) { return new Date(y.erstellt) - new Date(x.erstellt); }).slice(0, 5).map(function (e) { return e.titel; }).join(' · '); neu('auto', en && 'Entschieden: ' + en); }
-      neu('auto', val(d, 'bauen.stand') && 'Stand: ' + val(d, 'bauen.stand'));
+      neu('auto', val(d, 'bauen.stand') && 'Stand: ' + val(d, 'bauen.stand')); neu('auto', WB.messung(p).satz && 'Gemessen: ' + WB.messung(p).satz);
       var pr = WB.laufzettel(p).filter(function (i) { return !i.done && !i.mensch; }); neu('auto', pr.length && 'Bitte mitprüfen: ' + pr.map(function (i) { return i.kurz; }).join(', ') + '.');
     }
     neu('auto', opts.mitRegeln && (ctx.bausteine || []).length ? P.rules(ctx.bausteine).replace(/^## /gm, '## Regel: ') : 'Es gelten die Regeln aus dem Claude-Projekt „Werkbank“.');
     var out = T.map(function (x) { return x.t; }).join('\n') + '\n';
-    return {text: out, chars: out.length, teile: T, werte: w, ab: ab, name: opts.bitte ? opts.bitte.label : ab ? ('Heute ' + w.art + ' ' + w.was).trim() : 'Lücken füllen'};
+    return {text: out, chars: out.length, teile: T, werte: w, ab: ab, name: ab ? ('Heute ' + w.art + ' ' + w.was).trim() : 'Der erste Prototyp'};
   };
   P.abschluss = function () { return 'Feierabend. Antworte nur mit diesem Block:\n' + M.abschluss; };
+  /* Vorher und jetzt: Leute und Stunden pro Woche */
+  WB.messung = function (p) {
+    var d = p.daten || {}, l = d['einsatz.messung'], j = Array.isArray(l) && l.length ? l[l.length - 1] : null, v = {leute: M.wert(d['klaeren.leute']), stunden: M.wert(d['klaeren.stunden'])}, z = function (n) { return String(Math.round(n * 10) / 10).replace('.', ','); }, out = {vorher: v, jetzt: j, satz: '', kurz: ''};
+    if (!j) return out; var t = [];
+    if (j.stunden != null) { var diff = v.stunden != null ? v.stunden - j.stunden : null; t.push(v.stunden != null ? 'vorher ' + z(v.stunden) + ', jetzt ' + z(j.stunden) + ' Stunden pro Woche' : 'jetzt ' + z(j.stunden) + ' Stunden pro Woche'); if (diff != null) out.kurz = diff > 0 ? z(diff) + (diff === 1 ? ' Stunde' : ' Stunden') + ' pro Woche gespart' : diff < 0 ? z(-diff) + (diff === -1 ? ' Stunde' : ' Stunden') + ' pro Woche mehr als vorher' : 'Gleich viel Aufwand wie vorher'; }
+    if (j.leute != null) t.push(z(j.leute) + (v.leute != null ? ' von geplant ' + z(v.leute) : '') + ' Leute nutzen es'); out.satz = t.join('; ') + '.'; return out;
+  };
   /* Titel aus dem ersten Satz, bis Claude einen besseren vorschlägt */
   WB.titelAus = function (t) {
     var x = String(t || '').trim().split(/[.!?\n:–]/)[0].replace(/^(ich|wir)\s+(möchte[n]?|hätte[n]?|brauche[n]?|will|wollen|bräuchte[n]?)\s+(gern[e]?\s+)?/i, '').replace(/^(eine?[nrms]?|die|der|das|den)\s+/i, '').trim(), w = x.split(/\s+/).slice(0, 5).join(' ').replace(/[,;]$/, '');

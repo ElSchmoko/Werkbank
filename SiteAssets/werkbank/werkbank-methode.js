@@ -1,5 +1,5 @@
-/*! Werkbank – Methode 4.0
- * Die Methode als Daten. Fünf Schritte und der Satz mit Lücken, aus dem ein Prompt entsteht. Dazu die Regeln fürs Claude-Projekt.
+/*! Werkbank – Methode 4.3
+ * Die Methode als Daten. Fünf Schritte, eine Frage nach der anderen und der Satz, zu dem die Antworten werden. Dazu die Regeln fürs Claude-Projekt.
  * Wer die Methode ändert, ändert diese Datei.
  */
 (function (W) {
@@ -7,7 +7,7 @@
   var WB = W.WB = W.WB || {};
 
   WB.method = {
-    version: '4.0',
+    version: '4.3',
 
     /* Besonderheiten: kleine Bausteine, die die Werkbank meist selbst erkennt (muster).
        hilfe = Erklärung für Menschen, offen/klar = Satz im Prompt, je nachdem ob die Frage dazu (check) schon mit Ja beantwortet ist. */
@@ -34,36 +34,83 @@
 
     /* Beschreibung: so heißen die Antworten im Prompt */
     steckbrief: [
-      {key: 'fuerwen', kurz: 'fuer', label: 'Für wen', frage: 'Für wen ist das?', required: true},
-      {key: 'bedarfe', kurz: 'was', alt: 'kuenftig', label: 'Was', frage: 'Was bauen wir?', required: true},
-      {key: 'problem', kurz: 'heute', label: 'Bisher', frage: 'Was stört bisher?', required: true},
-      {key: 'fertig', kurz: 'fertig', label: 'Es klappt, wenn', frage: 'Woran merkst du, dass es klappt?', required: true},
-      {key: 'nicht', kurz: 'nicht', label: 'Erst mal ohne', frage: 'Was lassen wir erst mal weg?'}
+      {key: 'bedarfe', kurz: 'was', alt: 'kuenftig', luecke: 'was', label: 'Was', frage: 'Was willst du bauen?', required: true},
+      {key: 'fuerwen', kurz: 'fuer', luecke: 'wer', label: 'Für wen', frage: 'Wer arbeitet damit?', required: true},
+      {key: 'ablauf', kurz: 'ablauf', luecke: 'ablauf', label: 'Ablauf', frage: 'Was macht man damit?'},
+      {key: 'womit', kurz: 'womit', luecke: 'womit', label: 'Daten', frage: 'Welche Daten braucht es?'},
+      {key: 'zuerst', kurz: 'zuerst', luecke: 'zuerst', label: 'Zuerst sichtbar', frage: 'Was sieht man zuerst?'},
+      {key: 'leute', luecke: 'leute', label: 'Nutzung', frage: 'Wie viele Leute nutzen es?'},
+      {key: 'stunden', luecke: 'stunden', label: 'Aufwand vorher pro Woche', frage: 'Wie viele Stunden kostet das heute pro Woche?'},
+      {key: 'problem', kurz: 'heute', luecke: 'heute', label: 'Bisher', frage: 'Was stört bisher?'},
+      {key: 'fertig', kurz: 'fertig', luecke: 'klappt', label: 'Es klappt, wenn', frage: 'Woran merkst du, dass es klappt?'},
+      {key: 'nicht', kurz: 'nicht', luecke: 'ohne', label: 'Erst mal ohne', frage: 'Was lassen wir erst mal weg?'}
     ],
 
-    /* Der Satz: folgt dem Aufbau einer guten Anforderung. @name ist eine Lücke. */
+    /* Was gebaut wird. muster erkennt es im geschriebenen Text; danach passen die Vorschläge zu den nächsten Fragen.
+       Reihenfolge = Reihenfolge der Abkürzungen. Neue Art: Block kopieren und anpassen. */
+    typen: [
+      {key: 'anmeldung', name: 'Anmeldungen', satz: 'eine Anmeldung', lang: 'Eine Anmeldung: Termine sehen, sich eintragen, Warteliste, Bestätigung', muster: /anmeld|teilnahme|kurs|schulung|training|veranstaltung/i,
+        ablauf: [['Termine finden und sich anmelden', 'Freie Termine sehen, sich eintragen, eine Bestätigung bekommen, wieder absagen'], ['Anmeldungen prüfen und zusagen', 'Anmeldungen sichten, zusagen oder auf die Warteliste setzen, Teilnehmerliste ausgeben']],
+        womit: [['Termine und Anmeldungen', 'Termine (Titel, Datum, Ort, Plätze) und Anmeldungen (Name, Dienststelle, Status)'], ['Angebote und Gruppen', 'Angebote (Titel, Beschreibung, Alter, Zeitraum) und Gruppen (Leitung, Plätze)']],
+        zuerst: [['die nächsten Termine', 'Eine Liste der nächsten Termine mit freien Plätzen'], ['einen Kalender', 'Ein Monatskalender, freie Termine hervorgehoben']]},
+      {key: 'dashboard', name: 'Datenbanken und Dashboards', satz: 'eine Datenbank mit Dashboard', lang: 'Eine Datenbank mit Dashboard: Einträge pflegen, filtern und in Zahlen sehen', muster: /datenbank|dashboard|auswertung|statistik|kennzahl|übersicht|register|bericht/i,
+        ablauf: [['Einträge finden und pflegen', 'Suchen und filtern, einen Eintrag öffnen, ändern, neu anlegen'], ['Zahlen auf einen Blick sehen', 'Kennzahlen ansehen, Zeitraum wechseln, von der Zahl zu den Einträgen springen'], ['den Stand verfolgen', 'Status setzen, Fälliges sehen, nachhaken']],
+        womit: [['eine Liste mit Status und Datum', 'Einträge (Titel, Kategorie, Status, zuständig, Datum)'], ['Zahlen pro Monat', 'Messwerte (Monat, Bereich, Wert, Vorjahr)'], ['eine vorhandene Excel-Liste', 'Eine vorhandene Excel-Liste; Spalten wie dort, erst mal mit erfundenen Zeilen']],
+        zuerst: [['die wichtigsten Zahlen', 'Drei bis vier Kennzahlen, darunter ein Verlauf und die neuesten Einträge'], ['eine Tabelle mit Filtern', 'Eine Tabelle mit Suche und Filtern'], ['ein Board nach Status', 'Ein Board mit einer Spalte je Status']]},
+      {key: 'automatisierung', name: 'Automatisierung', satz: 'eine Automatisierung', lang: 'Eine Automatisierung mit Power Automate: Auslöser, Schritte, Ergebnis. Dazu eine kleine Seite, die Stand und Fehler zeigt. Im Prototyp den Ablauf mit Beispieldaten nachstellen und den Flow Schritt für Schritt beschreiben', muster: /automat|flow|erinner|weiterleit|von selbst|regelmäßig/i,
+        ablauf: [['Eingehendes sortieren und weiterleiten', 'Neues kommt an, wird einer Kategorie zugeordnet und an die richtige Stelle gegeben; Unklares landet bei einem Menschen'], ['an Fälliges erinnern', 'Fristen prüfen, rechtzeitig erinnern, nach der dritten Erinnerung an die Leitung geben'], ['Daten einsammeln und ablegen', 'Regelmäßig abholen, Doppeltes erkennen, in eine Liste schreiben'], ['Freigaben einholen', 'Anfrage stellen, freigeben oder ablehnen, Ergebnis melden']],
+        womit: [['ein Postfach', 'E-Mails (Absender, Betreff, Text, Anhang, Kategorie)'], ['eine SharePoint-Liste', 'Listeneinträge (Titel, Status, zuständig, fällig am)'], ['Dateien in einem Ordner', 'Dateien (Name, Typ, Datum, Ablageort)'], ['einen Feed oder eine Webseite', 'Meldungen (Titel, Quelle, Datum, Link)']],
+        zuerst: [['was Hilfe braucht', 'Fälle, die nicht von selbst weitergehen, darunter der Verlauf'], ['was heute gelaufen ist', 'Die Läufe von heute mit Ergebnis']]},
+      {key: 'buchung', name: 'Buchungen und Ausleihe', satz: 'eine Buchung', lang: 'Eine Buchung: sehen, was frei ist, reservieren, wieder absagen', muster: /buch(en|ung)|reserv|ausleih|verleih|raum|räume|fahrzeug/i,
+        ablauf: [['sehen, was frei ist, und buchen', 'Tag wählen, freie Zeiten sehen, buchen, wieder absagen; Doppelbuchungen sind unmöglich'], ['etwas ausleihen und zurückgeben', 'Verfügbares sehen, ausleihen, Rückgabe eintragen, Überfälliges sehen']],
+        womit: [['Räume und Buchungen', 'Räume (Name, Plätze, Ausstattung) und Buchungen (Raum, von, bis, gebucht von)'], ['Geräte und Ausleihen', 'Geräte (Name, Nummer, Zustand) und Ausleihen (Gerät, Person, von, bis)'], ['Fahrzeuge und Fahrten', 'Fahrzeuge (Kennzeichen, Standort) und Fahrten (von, bis, Zweck, Kilometer)']],
+        zuerst: [['einen Wochenkalender', 'Eine Wochenansicht, Freies direkt anklickbar'], ['was gerade frei ist', 'Alles, was jetzt frei ist, mit einem Klick buchbar'], ['die eigenen Buchungen', 'Meine nächsten Buchungen, darunter „Neu buchen“']]},
+      {key: 'formular', name: 'Formulare und Anträge', satz: 'ein Formular', lang: 'Ein Formular statt E-Mails: ausfüllen, abschicken, den Stand verfolgen', muster: /formular|antrag|anträge|anfrage|meldung|feedback|umfrage/i,
+        ablauf: [['ausfüllen und den Stand verfolgen', 'Ausfüllen, abschicken, sehen, wer es gerade hat und wie es ausgeht'], ['prüfen und freigeben', 'Neues sichten, nachfragen, freigeben oder ablehnen']],
+        womit: [['Anträge mit Status', 'Anträge (Titel, Beschreibung, gestellt von, Status, Entscheidung)'], ['Rückmeldungen', 'Rückmeldungen (Thema, Text, Bewertung, Datum)']],
+        zuerst: [['das Formular', 'Das Formular selbst, höchstens fünf Felder auf einmal'], ['die eigenen Anträge', 'Meine Anträge mit Stand, darüber „Neuer Antrag“'], ['was zu prüfen ist', 'Offenes zum Prüfen, Ältestes zuerst']]},
+      {key: 'plan', name: 'Dienste und Pläne', satz: 'einen Plan', lang: 'Ein Plan: wer macht wann was, Lücken sehen, tauschen', muster: /dienstplan|schicht|einsatzplan|vertretung|urlaub|plan/i,
+        ablauf: [['sich eintragen und tauschen', 'Eigene Schichten sehen, sich eintragen, einen Tausch anbieten und annehmen'], ['Lücken sehen und füllen', 'Unbesetztes sehen, passende Leute vorschlagen, einteilen']],
+        womit: [['Personen und Schichten', 'Personen (Name, Rolle) und Schichten (Datum, von, bis, Ort, besetzt mit)'], ['Aufgaben und Termine', 'Aufgaben (Titel, zuständig, fällig am, Status)']],
+        zuerst: [['die Woche', 'Die laufende Woche, Lücken in Rot'], ['die eigenen Schichten', 'Meine nächsten Schichten, die nächste groß']]},
+      {key: 'karte', name: 'Karten und Verzeichnisse', satz: 'eine Karte', lang: 'Eine Karte mit Verzeichnis: Orte suchen, filtern, Kontakt und Weg finden', muster: /karte|landkarte|standort|verzeichnis|adress/i,
+        ablauf: [['suchen und hinfinden', 'Suchen oder filtern, einen Ort öffnen, Kontakt und Weg sehen'], ['nach Angebot filtern', 'Angebot wählen, passende Orte sehen, vergleichen']],
+        womit: [['Orte und Angebote', 'Orte (Name, Adresse, Angebot, Telefon, Öffnungszeiten)'], ['Ansprechpersonen', 'Ansprechpersonen (Name, Aufgabe, Dienststelle, Telefon)']],
+        zuerst: [['die Karte', 'Die Karte mit Suchfeld darüber'], ['die Suche', 'Ein großes Suchfeld, darunter Vorschläge']]},
+      {key: 'wissen', name: 'Wissen und Regeln', satz: 'ein Nachschlagewerk', lang: 'Ein Nachschlagewerk: suchen, die gültige Fassung finden, Stand und Zuständige sehen', muster: /wissen|regel|richtlinie|handbuch|nachschlag|faq|anleitung/i,
+        ablauf: [['suchen und die gültige Fassung finden', 'Suchen, den Eintrag öffnen, Stand, Gültigkeit und Zuständige sehen'], ['Einträge pflegen und prüfen', 'Eintrag ändern, zur Prüfung geben, neue Fassung freigeben']],
+        womit: [['Regeln mit Stand und Zuständigen', 'Einträge (Titel, Thema, Text, gültig ab, zuständig, Status)'], ['Fragen und Antworten', 'Fragen (Frage, Antwort, Thema, zuletzt geprüft)']],
+        zuerst: [['die Suche', 'Ein großes Suchfeld, darunter Themen'], ['was sich geändert hat', 'Die letzten Änderungen, darüber die Suche']]},
+      {key: 'andere', name: '', satz: '', lang: '', muster: null,
+        ablauf: [['etwas suchen und finden', 'Suchen oder filtern, öffnen, die Einzelheiten sehen'], ['etwas eintragen und verfolgen', 'Eintragen, speichern, den Stand sehen, ändern'], ['etwas prüfen und freigeben', 'Offenes sichten, entscheiden, Ergebnis melden']],
+        womit: [['eine Liste mit Einträgen', 'Einträge (Titel, Kategorie, Status, zuständig, Datum)'], ['Personen und Termine', 'Personen (Name, Rolle) und Termine (Datum, Ort, Thema)'], ['Dateien und Bilder', 'Dateien (Name, Vorschau, Schlagworte, Datum)']],
+        zuerst: [['eine Übersicht', 'Eine ruhige Übersicht mit dem Wichtigsten zuerst'], ['das, was zu tun ist', 'Offenes zuerst, Erledigtes eingeklappt'], ['die Suche', 'Ein großes Suchfeld, darunter Vorschläge']]}
+    ],
+    /* Eine Frage nach der anderen, in dieser Reihenfolge. Alles andere regeln Erkennung und Regeln. */
+    fragen: ['was', 'wer', 'ablauf', 'womit', 'zuerst', 'leute', 'stunden'],
+
+    /* Der Satz, zu dem die Antworten werden: je Satz eine Liste aus [Text davor, Antwort]. Was noch leer ist, steht nicht da. */
     saetze: {
-      beschreiben: 'Für @wer bauen wir @was. Bisher @heute. Es klappt, wenn @klappt. Achte auf @achte. Erst mal ohne @ohne. Außerdem: @dazu.',
-      bauen: 'Heute @art @was. Es klappt, wenn @klappt. Achte auf @achte. Denk auch an @dazu.',
-      erproben: 'Den Leuten fiel auf: @dazu. Heute @art @was. Es klappt, wenn @klappt. Achte auf @achte.',
-      einsatz: 'Heute @art @was. Es klappt, wenn @klappt. Achte auf @achte. Denk auch an @dazu.'
+      beschreiben: [[['Wir bauen ', 'was']], [['Gedacht ist das für ', 'wer'], [', etwa ', 'leute']], [['Damit kann man ', 'ablauf']], [['Dafür braucht es ', 'womit']], [['Zuerst sieht man ', 'zuerst']], [['Heute kostet das ', 'stunden', ' pro Woche']], [['Achte auf ', 'achte']], [['Es klappt, wenn ', 'klappt']], [['Erst mal ohne ', 'ohne']], [['Außerdem: ', 'dazu']]],
+      bauen: [[['Heute ', 'art'], [' ', 'was']], [['Es klappt, wenn ', 'klappt']], [['Achte auf ', 'achte']], [['Denk auch an ', 'dazu']]],
+      erproben: [[['Den Leuten fiel auf: ', 'dazu']], [['Heute ', 'art'], [' ', 'was']], [['Es klappt, wenn ', 'klappt']], [['Achte auf ', 'achte']]],
+      einsatz: [[['Heute ', 'art'], [' ', 'was']], [['Es klappt, wenn ', 'klappt']], [['Achte auf ', 'achte']], [['Denk auch an ', 'dazu']]]
     },
-    /* Lücken. leer = steht in der leeren Lücke. wahl: [kurz im Satz, was Claude dazu liest]. Wer selbst schreibt, dessen Text geht wörtlich in den Prompt. */
+    /* Antworten. frage = was gefragt wird, bsp = Beispiel im Schreibfeld, plus = Knopf zum Ergänzen, wahl: [kurz im Satz, was Claude dazu liest]. Eigener Text geht wörtlich in den Prompt. */
     luecken: {
-      wer: {feld: 'fuerwen', frage: 'Für wen ist das?', leer: 'wen?', farbe: 'blau', wahl: [
+      wer: {feld: 'fuerwen', frage: 'Wer arbeitet damit?', bsp: 'zum Beispiel: die Kolleginnen am Empfang', farbe: 'blau', wahl: [
         ['alle Mitarbeitenden', 'Alle Mitarbeitenden, auch ohne Technik-Erfahrung. Es muss sich von selbst erklären.'],
         ['mein Team', 'Ein kleines Team, das täglich damit arbeitet: kurze Wege, wenig Klicks.'],
         ['Führungskräfte', 'Führungskräfte mit wenig Zeit: das Wichtigste auf einen Blick.'],
         ['Ehrenamtliche', 'Ehrenamtliche, oft unterwegs, am eigenen Handy und ohne Caritas-Konto (extern).'],
         ['Klient*innen', 'Klient*innen: einfache Sprache, große Schrift, ohne Anmeldung nutzbar.'],
         ['eine Dienststelle', 'Eine einzelne Dienststelle. Später sollen andere sie übernehmen können.']]},
-      was: {feld: 'bedarfe', frage: 'Was bauen wir?', leer: 'was?', farbe: 'rot', wahl: [
-        ['eine Anmeldung', 'Eine Anmeldung: Termine sehen, sich eintragen, Warteliste, Bestätigung.'],
-        ['eine Buchung', 'Eine Buchung: sehen, was frei ist, reservieren, wieder absagen.'],
-        ['eine Übersicht', 'Eine Übersicht: alles an einem Ort, zum Suchen und Filtern.'],
-        ['ein Formular', 'Ein Formular statt E-Mails: ausfüllen, abschicken, den Stand verfolgen.'],
-        ['einen Plan', 'Einen Plan: wer macht wann was, Lücken sehen, tauschen.'],
-        ['eine Auswertung', 'Eine Auswertung: Zahlen pro Monat, vergleichen, als Tabelle mitnehmen.']]},
+      was: {feld: 'bedarfe', frage: 'Was willst du bauen?', bsp: 'zum Beispiel: eine Anmeldung für Ferienfreizeiten', frageAb: 'Was kommt als Nächstes?', bspAb: 'Schreib, was heute dran ist', farbe: 'rot'},
+      ablauf: {feld: 'ablauf', typ: true, frage: 'Was macht man damit, von Anfang bis Ende?', bsp: 'zum Beispiel: Termin aussuchen, anmelden, Bestätigung bekommen', farbe: 'rot'},
+      womit: {feld: 'womit', typ: true, frage: 'Welche Daten braucht es dafür?', bsp: 'zum Beispiel: Kurse, Daten und Namen', farbe: 'grau'},
+      zuerst: {feld: 'zuerst', typ: true, frage: 'Was sieht man zuerst?', bsp: 'zum Beispiel: die Kurse der nächsten vier Wochen', farbe: 'grau'},
+      leute: {feld: 'leute', zahl: ['Person', 'Leute'], frage: 'Wie viele Leute nutzen das?', hilfe: 'Ungefähr reicht. Später siehst du daran, ob es sich gelohnt hat.', bsp: 'Zahl', farbe: 'blau', wahl: [['5 Leute', ''], ['20 Leute', ''], ['100 Leute', ''], ['500 Leute', '']]},
+      stunden: {feld: 'stunden', zahl: ['Stunde', 'Stunden'], frage: 'Wie viele Stunden pro Woche kostet das heute?', hilfe: 'Alle zusammen, ungefähr. Damit vergleichen wir später.', bsp: 'Zahl', farbe: 'gruen', wahl: [['1 Stunde', ''], ['4 Stunden', ''], ['10 Stunden', ''], ['30 Stunden', '']]},
       heute: {feld: 'problem', frage: 'Was stört bisher?', leer: 'was stört?', farbe: 'grau', wahl: [
         ['läuft alles per Mail', 'Alles läuft per E-Mail. Anfragen gehen unter, niemand sieht den Stand.'],
         ['pflegen wir Listen von Hand', 'Excel-Listen werden von Hand gepflegt: doppelte Arbeit, verschiedene Fassungen.'],
@@ -71,36 +118,40 @@
         ['geht es nur per Telefon', 'Es geht nur per Telefon und nur, wenn jemand erreichbar ist.'],
         ['hängt alles an einer Person', 'Alles hängt an einer Person. Fällt sie aus, steht es still.'],
         ['gibt es das noch gar nicht', 'Dafür gibt es bisher keine Lösung.']]},
-      klappt: {feld: 'fertig', frage: 'Woran merkst du, dass es klappt?', leer: 'woran merkst du es?', farbe: 'gruen', wahl: [
+      klappt: {feld: 'fertig', plus: 'Ziel', frage: 'Woran merkst du, dass es klappt?', bsp: 'zum Beispiel: niemand mehr anrufen muss', farbe: 'gruen', wahl: [
         ['es schnell geht', 'das Wichtigste in unter einer Minute erledigt ist'],
         ['alle allein klarkommen', 'eine neue Person ohne Anleitung ans Ziel kommt'],
         ['niemand mehr nachfragt', 'eine Woche lang keine Rückfrage dazu kommt'],
         ['nichts doppelt gepflegt wird', 'jede Angabe nur an einer Stelle eingetragen wird'],
         ['es am Handy läuft', 'sich alles mit dem Daumen bei 360 px Breite bedienen lässt'],
         ['nichts verloren geht', 'jeder Eintrag auch nach Neuladen und bei Verbindungsabbruch noch da ist']]},
-      achte: {frage: 'Ist etwas besonders?', leer: 'was ist besonders?', mehr: 'noch etwas?', farbe: 'gelb', viele: true, frei: true},
-      ohne: {feld: 'nicht', frage: 'Was lassen wir erst mal weg?', leer: 'was?', farbe: 'grau', frei: true, wahl: [
+      achte: {plus: 'Besonderheit', frage: 'Worauf soll Claude achten?', bsp: 'zum Beispiel: läuft nur im Intranet', farbe: 'gelb', viele: true, frei: true},
+      ohne: {feld: 'nicht', plus: 'Weglassen', frage: 'Was lassen wir erst mal weg?', bsp: 'zum Beispiel: die Abrechnung', farbe: 'grau', frei: true, wahl: [
         ['Statistik', 'Auswertungen und Statistik'], ['automatische Mails', 'automatische E-Mails und Erinnerungen'],
         ['Sonderfälle', 'seltene Sonderfälle; nur der übliche Ablauf zählt'], ['KI', 'Funktionen mit KI']]},
-      dazu: {frage: 'Was soll Claude noch wissen?', leer: 'was noch?', mehr: 'noch etwas?', farbe: 'grau', frei: true, viele: true},
-      art: {frage: 'Was machen wir heute?', leer: 'machen wir was?', farbe: 'rot'}
+      dazu: {plus: 'Notiz', frage: 'Was soll Claude noch wissen?', frageTest: 'Was ist den Leuten aufgefallen?', bsp: 'Schreib es auf, wie es kommt', farbe: 'grau', frei: true, viele: true},
+      art: {frage: 'Was machen wir heute?', nurWahl: true, farbe: 'rot'}
     },
 
     /* Jeder Schritt. arten = was man heute tun kann: [im Satz], regel = was Claude dazu liest, klappt = Vorschlag fürs Ziel, wahl = Vorschläge für die Lücke „was“.
-       bitten = kleine Extra-Aufträge neben dem Hauptknopf. */
+       kurz = Abkürzung unter dem Schreibfeld, start = legt nur den Anfang ins Schreibfeld. */
     phases: [
       {key: 'idee', label: 'Idee', kurz: 'Du sagst, was du brauchst.', satz: 'beschreiben',
         fields: [{key: 'idee', label: 'Idee', type: 'textarea'}, {key: 'kontakt', label: 'Idee von', type: 'text'}]},
-      {key: 'klaeren', label: 'Beschreiben', kurz: 'Du füllst die Lücken, allein oder mit Claude.', satz: 'beschreiben',
-        auftrag: 'Füll mit mir die Lücken. Frag höchstens drei Dinge nach. Sag ehrlich, wenn es sich nicht lohnt oder es das schon gibt. Noch kein Code.',
-        bitten: [
-          {key: 'skizze', label: 'Entwürfe zeigen lassen', auftrag: 'Zeig mir zwei bis drei sehr verschiedene Entwürfe zum Anklicken, mit erfundenen Daten. Noch keine fertige App.'},
-          {key: 'pruefen', label: 'Schwachstellen suchen lassen', auftrag: 'Such die wackligste Annahme und sag, wie wir sie schnell prüfen. Noch kein Code.'}],
+      {key: 'klaeren', label: 'Beschreiben', kurz: 'Ein paar Fragen, eine nach der anderen.', satz: 'beschreiben',
+        auftrag: 'Bau jetzt einen Prototyp, der sofort läuft: ein Ablauf von Anfang bis Ende zum Anklicken, mit 15 realistischen, erfundenen Einträgen. Frag nicht nach. Wo etwas offen ist, nimm die einfachste Lösung und nenn mir deine Annahmen am Ende.',
         dazu: [],
         fields: [
-          {key: 'fuerwen', label: 'Für …', type: 'textarea', rows: 2}, {key: 'bedarfe', label: '… bauen wir …', type: 'textarea', rows: 2},
-          {key: 'problem', label: 'Bisher …', type: 'textarea', rows: 2}, {key: 'fertig', label: 'Es klappt, wenn …', type: 'textarea', rows: 2},
-          {key: 'nicht', label: 'Erst mal ohne …', type: 'textarea', rows: 2},
+          {key: 'bedarfe', label: 'Was wird gebaut?', type: 'textarea', rows: 2},
+          {key: 'fuerwen', label: 'Wer arbeitet damit?', type: 'textarea', rows: 2},
+          {key: 'ablauf', label: 'Was macht man damit?', type: 'textarea', rows: 2},
+          {key: 'womit', label: 'Welche Daten braucht es?', type: 'textarea', rows: 2},
+          {key: 'zuerst', label: 'Was sieht man zuerst?', type: 'textarea', rows: 2},
+          {key: 'leute', label: 'Wie viele nutzen es?', type: 'text'},
+          {key: 'stunden', label: 'Stunden pro Woche vorher', type: 'text'},
+          {key: 'problem', label: 'Was stört bisher?', type: 'textarea', rows: 2},
+          {key: 'fertig', label: 'Woran merkst du, dass es klappt?', type: 'textarea', rows: 2},
+          {key: 'nicht', label: 'Was lassen wir weg?', type: 'textarea', rows: 2},
           {key: 'besonderheiten', label: 'Besonderheiten', type: 'multi', options: []},
           {key: 'abweichungen', label: 'Technik, die von den Regeln abweicht', type: 'textarea', rows: 2}]},
       {key: 'bauen', label: 'Bauen', kurz: 'Runde für Runde wächst die App, mit erfundenen Daten.', satz: 'bauen', gate: 'pilot',
@@ -108,13 +159,13 @@
           {key: 'bauen', satz: 'bauen wir', regel: 'Mit erfundenen Daten und zum Anklicken. Nur das, nichts nebenbei.', vorschlaege: true, wahl: [
             ['eine Suche', 'Suche und Filter über alle Einträge, Treffer schon beim Tippen'], ['eine Verwaltung', 'Verwaltung: Einträge anlegen, ändern, archivieren, nur für Berechtigte'],
             ['eine Handy-Ansicht', 'Eine eigene Ansicht fürs Handy, das Wichtigste zuerst'], ['einen Export', 'Export als Excel-Datei mit den gerade gesetzten Filtern']]},
-          {key: 'reparieren', satz: 'reparieren wir', regel: 'Nenn erst die Ursache, dann mach die kleinste Änderung. Sonst nichts anfassen.', klappt: 'der Fehler weg ist', notizen: true, wahl: [
+          {key: 'reparieren', kurz: 'Fehler beheben', start: 'Fehler: ', satz: 'reparieren wir', regel: 'Nenn erst die Ursache, dann mach die kleinste Änderung. Sonst nichts anfassen.', klappt: 'der Fehler weg ist', notizen: true, wahl: [
             ['das Speichern', 'Speichern klappt nicht zuverlässig: Einträge fehlen oder kommen doppelt'], ['das Laden', 'Die Seite lädt zu langsam oder bleibt hängen'],
             ['die Anzeige', 'Etwas wird falsch, abgeschnitten oder gar nicht angezeigt'], ['die Rechte', 'Jemand sieht zu viel oder zu wenig']]},
-          {key: 'verschoenern', satz: 'verschönern wir', regel: 'Bedienung und Aussehen verbessern. Keine neuen Funktionen.', klappt: 'alle allein klarkommen', wahl: [
+          {key: 'verschoenern', kurz: 'Schöner machen', satz: 'verschönern wir', regel: 'Bedienung und Aussehen verbessern. Keine neuen Funktionen.', klappt: 'alle allein klarkommen', wahl: [
             ['die Startseite', 'Die Startseite: eine Sache steht klar im Vordergrund'], ['die Handy-Ansicht', 'Die Ansicht am Handy: große Flächen, kein seitliches Scrollen'],
             ['leere und Fehlerseiten', 'Leere Listen, Laden und Fehler: sagen, was los ist und was man tun kann'], ['die Texte', 'Alle Texte: kürzer, freundlicher, ohne Fachbegriffe']]},
-          {key: 'testen', satz: 'testen wir', regel: 'Durchspielen, Fehler gleich beheben, Ergebnis zeigen. Sag mir, was nur ich prüfen kann.', klappt: 'alles fehlerfrei durchläuft', wahl: [
+          {key: 'testen', kurz: 'Gründlich testen', satz: 'testen wir', regel: 'Durchspielen, Fehler gleich beheben, Ergebnis zeigen. Sag mir, was nur ich prüfen kann.', klappt: 'alles fehlerfrei durchläuft', wahl: [
             ['alles einmal', 'Jeden Ablauf einmal von Anfang bis Ende'], ['das Handy', 'Alle Abläufe bei 360 px Breite'],
             ['die Sonderfälle', 'Leere Listen, lange Texte, doppelte Einträge, 5.000 Zeilen, keine Verbindung'], ['die Rechte', 'Was sehen Lesende, Bearbeitende und Fremde?']]}],
         dazu: [['ein Bildschirmfoto', 'Zeig mir am Ende ein Bildschirmfoto'], ['gute Beispieldaten', 'Leg zehn realistische, erfundene Beispieleinträge an'], ['kurze Hinweise', 'Erklär neue Funktionen in der App mit einem kurzen Satz']],
@@ -123,11 +174,11 @@
           {key: 'repo', label: 'GitHub', type: 'url', placeholder: 'https://github.com/…'}, {key: 'testsite', label: 'Testseite', type: 'url'}]},
       {key: 'erproben', label: 'Testen', kurz: 'Echte Leute probieren aus, du sammelst, was auffällt.', satz: 'erproben', gate: 'live',
         arten: [
-          {key: 'verbessern', satz: 'verbessern wir', regel: 'Neue Wünsche nur auflisten, nicht bauen. Echte Daten nicht anfassen.', klappt: 'niemand mehr hängen bleibt', notizen: true, wahl: [
+          {key: 'verbessern', kurz: 'Rückmeldungen umsetzen', satz: 'verbessern wir', regel: 'Neue Wünsche nur auflisten, nicht bauen. Echte Daten nicht anfassen.', klappt: 'niemand mehr hängen bleibt', notizen: true, wahl: [
             ['was Leute aufhält', 'Geh alles durch, was aufgefallen ist. Behebe erst, was Leute aufhält, dann, was stört'], ['was am schnellsten geht', 'Alles, was aufgefallen ist und sich mit kleinen Änderungen lösen lässt']]},
-          {key: 'reparieren', satz: 'reparieren wir', regel: 'Nenn erst die Ursache, dann mach die kleinste Änderung. Echte Daten nicht anfassen.', klappt: 'der Fehler weg ist', notizen: true, wahlVon: 'reparieren'},
+          {key: 'reparieren', kurz: 'Fehler beheben', start: 'Fehler: ', satz: 'reparieren wir', regel: 'Nenn erst die Ursache, dann mach die kleinste Änderung. Echte Daten nicht anfassen.', klappt: 'der Fehler weg ist', notizen: true, wahlVon: 'reparieren'},
           {key: 'bauen', satz: 'bauen wir', regel: 'Klein halten. Echte Daten nicht anfassen.', vorschlaege: true, wahlVon: 'bauen'},
-          {key: 'schreiben', satz: 'schreiben wir', regel: 'Höchstens eine halbe Seite, ohne Fachbegriffe.', klappt: 'die Vertretung ohne Rückfrage klarkommt', wahl: [
+          {key: 'schreiben', kurz: 'Anleitung schreiben', satz: 'schreiben wir', regel: 'Höchstens eine halbe Seite, ohne Fachbegriffe.', klappt: 'die Vertretung ohne Rückfrage klarkommt', wahl: [
             ['eine Anleitung', 'Anleitung für die Vertretung: neu aufsetzen, was kaputtgehen kann, was dann zu tun ist'], ['eine Ankündigung', 'Ankündigung fürs Intranet: was die App kann, für wen, wo man sie findet']]}],
         dazu: [['etwas wird nicht gefunden', 'Leute finden eine wichtige Funktion nicht'], ['etwas ist zu langsam', 'Es dauert zu lange, bis etwas passiert'], ['ein Text ist unklar', 'Ein Text wird falsch verstanden'], ['am Handy hakt es', 'Am Handy ist etwas schwer zu bedienen']],
         fields: []},
@@ -135,8 +186,8 @@
         arten: [
           {key: 'aendern', satz: 'ändern wir', regel: 'Die App läuft mit echten Daten. Nur diese kleine Änderung.', vorschlaege: true, notizen: true, wahl: [
             ['einen Text', 'Einen Text oder eine Beschriftung'], ['eine Auswahl', 'Die Möglichkeiten in einer Auswahlliste'], ['die Reihenfolge', 'Die Reihenfolge oder Sortierung']]},
-          {key: 'reparieren', satz: 'reparieren wir', regel: 'Die App läuft mit echten Daten. Nenn erst die Ursache, dann mach die kleinste Änderung.', klappt: 'der Fehler weg ist', notizen: true, wahlVon: 'reparieren'},
-          {key: 'review', satz: 'prüfen wir', regel: 'Schließ mit einer Empfehlung: weiterbauen, so lassen oder einstellen.', klappt: 'die Empfehlung in einem Satz dasteht', wahl: [
+          {key: 'reparieren', kurz: 'Fehler beheben', start: 'Fehler: ', satz: 'reparieren wir', regel: 'Die App läuft mit echten Daten. Nenn erst die Ursache, dann mach die kleinste Änderung.', klappt: 'der Fehler weg ist', notizen: true, wahlVon: 'reparieren'},
+          {key: 'review', kurz: 'Prüfen, ob sie noch hilft', satz: 'prüfen wir', regel: 'Schließ mit einer Empfehlung: weiterbauen, so lassen oder einstellen.', klappt: 'die Empfehlung in einem Satz dasteht', wahl: [
             ['ob die App noch hilft', 'Wird die App genutzt, hilft sie, was fehlt?'], ['ob sie noch sicher ist', 'Rechte, Datenschutz und veraltete Technik']]}],
         dazuVon: 'bauen',
         fields: [
@@ -196,7 +247,7 @@
       ].join('\n')},
       {key: 'sessions', name: 'Zusammenspiel mit der Werkbank', sort: 25, inhalt: [
         '- Der Prompt nennt den Schritt, was heute dran ist und meist „Es klappt, wenn“. Daran misst du das Ergebnis.',
-        '- Idee und Beschreiben: kein fertiger Code. Bauen: nur erfundene Daten. Testen und Im Einsatz: echte Leute, echte Daten, kleine Änderungen.',
+        '- „Erster Prototyp“: sofort bauen, nichts nachfragen, Annahmen am Ende nennen. Bauen: nur erfundene Daten. Testen und Im Einsatz: echte Leute, echte Daten, kleine Änderungen.',
         '- PROJEKT.md im GitHub-Repository ist das Gedächtnis: Beschreibung, Aufbau, Entscheidungen, Stand. Zuerst lesen, zum Schluss aktualisieren, höchstens eine Seite.',
         '- Schreibe ich „Übergabe“: kurze Übergabe für einen neuen Chat (Stand, Offenes, nächste Schritte).',
         '- Schreibe ich „Feierabend“: antworte nur mit diesem Block:',
@@ -224,11 +275,11 @@
 
   var M = WB.method;
   /* Der Block, mit dem jede Session endet. Einmal in den Grundsätzen, zur Not auch einzeln kopierbar. */
-  M.abschluss = '```werkbank\n{"projekt": "Name aus dem Prompt", "stand": "…", "version": "0.0", "geprueft": "…",\n "weiter": [{"titel": "…", "fertig": "…"}],\n "entscheidungen": [{"titel": "…", "grund": "…"}],\n "erledigt": [], "repo": "https://github.com/…", "projektdatei": true,\n "beschreibung": {"titel": "…", "kurz": "…", "fuer": "…", "was": "…", "heute": "…", "fertig": "…", "nicht": "…", "merkmale": []}}\n```\nweiter: ein bis drei nächste Schritte, jeder in einer Runde machbar; titel passt in „Heute bauen wir …“, fertig in „Es klappt, wenn …“. erledigt: nur mitgeprüfte Punkte und Notizen (wörtlich), die wirklich geschafft sind. beschreibung nur, wenn neu oder geändert: titel höchstens drei Wörter, kurz ein Satz, der Rest knapp und passend in „Für [fuer] bauen wir [was]. Bisher [heute]. Es klappt, wenn [fertig]. Erst mal ohne [nicht].“; merkmale aus personendaten, aussen, kosten, ki, extern, oeffentlich, bestand, mobil. projektdatei: true, wenn PROJEKT.md aktuell auf GitHub liegt. Was fehlt, weglassen.';
+  M.abschluss = '```werkbank\n{"projekt": "Name aus dem Prompt", "stand": "…", "version": "0.0", "geprueft": "…",\n "weiter": [{"titel": "…", "fertig": "…"}],\n "entscheidungen": [{"titel": "…", "grund": "…"}],\n "erledigt": [], "repo": "https://github.com/…", "projektdatei": true,\n "beschreibung": {"titel": "…", "kurz": "…", "was": "…", "fuer": "…", "ablauf": "…", "womit": "…", "zuerst": "…", "merkmale": []}}\n```\nweiter: ein bis drei nächste Schritte, jeder in einer Runde machbar; titel passt in „Heute bauen wir …“, fertig in „Es klappt, wenn …“. erledigt: nur mitgeprüfte Punkte und Notizen (wörtlich), die wirklich geschafft sind. beschreibung nur, wenn neu oder geändert: titel höchstens drei Wörter, kurz ein Satz, der Rest knapp und passend in „Wir bauen [was]. Gedacht ist das für [fuer]. Damit kann man [ablauf]. Dafür braucht es [womit]. Zuerst sieht man [zuerst].“; merkmale aus personendaten, aussen, kosten, ki, extern, oeffentlich, bestand, mobil. projektdatei: true, wenn PROJEKT.md aktuell auf GitHub liegt. Was fehlt, weglassen.';
   M.bausteine.forEach(function (b) { b.inhalt = b.inhalt.replace('ABSCHLUSS', M.abschluss); });
   /* Verweise auflösen und alle Kurzformen nachschlagbar machen */
   M.phase = function (key) { return M.phases.filter(function (p) { return p.key === key; })[0] || null; };
-  M.phases[0].auftrag = M.phases[1].auftrag; M.phases[0].bitten = M.phases[1].bitten; M.phases[0].dazu = [];
+  M.phases[0].auftrag = M.phases[1].auftrag; M.phases[0].dazu = [];
   M.phases.forEach(function (ph) { if (ph.dazuVon) ph.dazu = M.phase(ph.dazuVon).dazu; (ph.arten || []).forEach(function (a) { if (a.wahlVon) a.wahl = M.phase('bauen').arten.filter(function (x) { return x.key === a.wahlVon; })[0].wahl; }); });
   /* kurz → was Claude liest. liste: wo gesucht wird. Eigener Text bleibt, wie er ist. */
   M.lang = function (kurz, listen) { var t = String(kurz || '').trim(); for (var i = 0; i < listen.length; i++) for (var k = 0; k < (listen[i] || []).length; k++) if (listen[i][k][0] === t) return listen[i][k][1]; return t; };
@@ -237,6 +288,11 @@
   /* gesetzte Merkmale in fester Reihenfolge */
   M.merkmaleVon = function (d) { var f = M.flags(d); return M.merkmale.filter(function (m) { return f.indexOf(m.key) >= 0; }); };
   function has(v, k) { return Array.isArray(v) && v.indexOf(k) >= 0; }
+  M.typ = function (key) { return M.typen.filter(function (t) { return t.key === key; })[0] || M.typen[M.typen.length - 1]; };
+  M.typVon = function (t) { var best = null, wo = 1e9; M.typen.forEach(function (x) { var i = x.muster ? String(t || '').search(x.muster) : -1; if (i >= 0 && i < wo) { wo = i; best = x; } }); return best ? best.key : ''; };
+  /* „20“, „ca. 20 Leute“, „0,5“ → „20 Leute“ */
+  M.zahl = function (t, w) { var m = String(t || '').replace(/(\d)\.(\d{3})\b/g, '$1$2').match(/\d+(?:[.,]\d+)?/); if (!m) return ''; var z = m[0].replace('.', ','); return z + ' ' + (z === '1' ? w[0] : w[1]); };
+  M.wert = function (t) { var m = String(t || '').match(/\d+(?:,\d+)?/); return m ? parseFloat(m[0].replace(',', '.')) : null; };
   /* Erkennt Besonderheiten im geschriebenen Text */
   M.erkenne = function (t) { t = String(t || ''); return M.merkmale.filter(function (m) { return m.muster && m.muster.test(t); }).map(function (m) { return m.key; }); };
   M.flags = function (d) { return (d && d['klaeren.besonderheiten']) || []; };
