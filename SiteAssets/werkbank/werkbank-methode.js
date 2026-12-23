@@ -1,5 +1,5 @@
 /*! Werkbank – Methode 4.0
- * Die Methode als Daten. Fünf Schritte. Jeder hat eine Frage, ein Ergebnis und einen Laufzettel. Dazu die Grundsätze fürs Claude-Projekt.
+ * Die Methode als Daten. Fünf Schritte und die Bausteine, aus denen ein Prompt zusammengesetzt wird. Dazu die Regeln fürs Claude-Projekt.
  * Wer die Methode ändert, ändert diese Datei.
  */
 (function (W) {
@@ -9,106 +9,112 @@
   WB.method = {
     version: '4.0',
 
-    /* Merkmale: was an einem Projekt wichtig ist. Reihenfolge = Reihenfolge der Icons auf der Karte.
-       offen/klar: die Zeile im Prompt, je nachdem ob der Punkt auf dem Laufzettel gelocht ist. fest = Zettel bleibt immer dabei. */
+    /* Besonderheiten: kleine Bausteine, die die Werkbank meist selbst erkennt (muster).
+       hilfe = Erklärung für Menschen, offen/klar = Satz im Prompt, je nachdem ob die Frage dazu (check) schon mit Ja beantwortet ist. */
     merkmale: [
-      {key: 'personendaten', label: 'Personenbezogene Daten', kurz: 'Personen­daten', icon: 'data-shield', fest: true, check: 'kdg',
-        offen: 'Personendaten: KDG offen, nur Demo-Daten', klar: 'Personendaten: KDG geklärt, Rahmen einhalten'},
-      {key: 'aussen', label: 'Schreibt nach außen', kurz: 'Nach außen', icon: 'send', check: 'aussen',
-        offen: 'Schreibt nach außen: noch nichts echt versenden', klar: 'Schreibt nach außen: nur Freigegebenes versenden'},
-      {key: 'kosten', label: 'Verursacht Kosten', kurz: 'Kosten', icon: 'euro', check: 'kosten',
-        offen: 'Kosten: noch nicht freigegeben', klar: 'Kosten: im freigegebenen Rahmen bleiben'},
-      {key: 'ki', label: 'Nutzt KI in der App', kurz: 'KI', icon: 'chip', check: 'ki', offen: 'KI: abschaltbar, App läuft auch ohne', klar: 'KI: abschaltbar, App läuft auch ohne'},
-      {key: 'extern', label: 'Zugriff von außerhalb', kurz: 'Externe', icon: 'login', check: 'extern', offen: 'Zugriff von außen: Weg noch nicht geklärt', klar: 'Zugriff von außen: nur auf dem geklärten Weg'},
-      {key: 'oeffentlich', label: 'Öffentlich sichtbar', kurz: 'Öffentlich', icon: 'globe', check: 'oeffentlich', offen: 'Öffentlich: barrierefrei nach WCAG 2.1 AA', klar: 'Öffentlich: barrierefrei nach WCAG 2.1 AA'},
-      {key: 'bestand', label: 'Bestehende Daten oder Listen', kurz: 'Bestand', icon: 'database', check: 'bestand', offen: 'Bestandsdaten: nur lesen', klar: 'Bestandsdaten: nur lesen'},
-      {key: 'mobil', label: 'Vor allem am Handy', kurz: 'Handy', icon: 'smartphone', offen: 'Zuerst fürs Handy (360 px)', klar: 'Zuerst fürs Handy (360 px)'}
+      {key: 'personendaten', label: 'Personenbezogene Daten', kurz: 'Personendaten', icon: 'data-shield', check: 'kdg',
+        muster: /klient|patient|bewohner|bewerb|anmeld|teilnehm|geburtsdat|kontaktdaten|telefonnummer|gesundheit|personalakte|personendaten|personenbezogen|ehrenamtliche|namen? (und|von|der)/i,
+        hilfe: 'Claude arbeitet mit erfundenen Daten, bis der Datenschutz geklärt ist.', offen: 'Personendaten, Datenschutz (KDG) noch offen: nur erfundene Daten', klar: 'Personendaten, Datenschutz (KDG) geklärt: im vereinbarten Rahmen bleiben'},
+      {key: 'aussen', label: 'Schickt Nachrichten raus', kurz: 'Nachrichten', icon: 'send', check: 'aussen',
+        muster: /(mail|sms|newsletter|brief|nachricht)[^.!?\n]{0,40}(schick|send|versend|antwort|bestätig|bekomm|erhalt)|(schick|send|versend|verschick|antwort|benachrichtig|bestätig)[^.!?\n]{0,40}(mail|sms|newsletter|brief|nachricht)|erinner(n|ung)[^.!?\n]{0,30}(mail|sms)/i,
+        hilfe: 'Es geht nichts wirklich raus, bis Texte und Absender freigegeben sind.', offen: 'Verschickt Nachrichten: noch nichts wirklich senden', klar: 'Verschickt Nachrichten: nur freigegebene Texte senden'},
+      {key: 'kosten', label: 'Kostet Geld', kurz: 'Kosten', icon: 'euro', check: 'kosten', muster: /lizenz|kostenpflichtig|\babo\b|gebühr|premium/i,
+        hilfe: 'Claude plant nichts Kostenpflichtiges ein, bis die Kosten genehmigt sind.', offen: 'Kosten noch nicht genehmigt: nichts Kostenpflichtiges einplanen', klar: 'Kosten: im genehmigten Rahmen bleiben'},
+      {key: 'ki', label: 'Nutzt KI', kurz: 'KI', icon: 'chip', check: 'ki', muster: /\bKI\b|\bAI\b|künstliche[rn]? intelligenz|chatgpt|copilot|ai builder/,
+        hilfe: 'Die App muss auch mit ausgeschalteter KI laufen.', offen: 'KI muss abschaltbar sein, die App läuft auch ohne', klar: 'KI muss abschaltbar sein, die App läuft auch ohne'},
+      {key: 'extern', label: 'Zugang für Leute außerhalb', kurz: 'Externe', icon: 'login', check: 'extern', muster: /extern|partner|angehörige|von (außen|zuhause|zu hause)|gesellschaften|tochter/i,
+        hilfe: 'Wie Leute von außen hineinkommen, klärt ihr mit der IT.', offen: 'Zugang von außen noch nicht geklärt', klar: 'Zugang von außen: nur auf dem geklärten Weg'},
+      {key: 'oeffentlich', label: 'Für alle im Netz sichtbar', kurz: 'Öffentlich', icon: 'globe', check: 'oeffentlich', muster: /öffentlich(?!keitsarbeit)|internetseite|website|im netz/i,
+        hilfe: 'Muss für alle bedienbar sein, auch mit Vorleseprogramm.', offen: 'Öffentlich: barrierefrei nach WCAG 2.1 AA', klar: 'Öffentlich: barrierefrei nach WCAG 2.1 AA'},
+      {key: 'bestand', label: 'Nutzt vorhandene Daten', kurz: 'Vorhandene Daten', icon: 'database', check: 'bestand', muster: /excel|bestehende|vorhandene|bisherige liste|sharepoint-liste|datenbank|word-dok/i,
+        hilfe: 'Claude liest eure Daten nur und verändert sie nie.', offen: 'Vorhandene Daten: nur lesen', klar: 'Vorhandene Daten: nur lesen'},
+      {key: 'mobil', label: 'Vor allem am Handy', kurz: 'Handy', icon: 'smartphone', muster: /handy|smartphone|unterwegs|mobil|tablet/i,
+        hilfe: 'Claude gestaltet zuerst für den kleinen Bildschirm.', offen: 'Zuerst fürs Handy (360 px)', klar: 'Zuerst fürs Handy (360 px)'}
     ],
 
-    /* Steckbrief: fünf Zeilen statt eines Formulars. Er liest sich als Text und geht so in den Prompt. */
+    /* Beschreibung: vier Antworten, die Claude aus dem Erzählten zieht. Die ersten drei sind das Fundament, „Klappt, wenn“ ist das Dach. */
     steckbrief: [
-      {key: 'fuerwen', kurz: 'fuer', anfang: 'Für', frage: 'wen?', label: 'Für', required: true},
-      {key: 'problem', kurz: 'heute', anfang: 'Heute', frage: 'was läuft schlecht?', label: 'Heute', required: true},
-      {key: 'bedarfe', kurz: 'kuenftig', anfang: 'Künftig', frage: 'was soll gehen?', label: 'Künftig', required: true},
-      {key: 'fertig', kurz: 'fertig', anfang: 'Fertig, wenn', frage: 'woran merken wir’s?', label: 'Fertig, wenn', required: true},
-      {key: 'nicht', kurz: 'nicht', anfang: 'Nicht dabei', frage: 'was lassen wir weg?', label: 'Nicht dabei'}
+      {key: 'fuerwen', kurz: 'fuer', label: 'Für wen', frage: 'Für wen ist das?', required: true},
+      {key: 'problem', kurz: 'heute', label: 'Heute', frage: 'Was läuft heute schlecht?', required: true},
+      {key: 'bedarfe', kurz: 'kuenftig', label: 'Künftig', frage: 'Was soll besser werden?', required: true},
+      {key: 'fertig', kurz: 'fertig', label: 'Klappt, wenn', frage: 'Woran merkst du, dass es klappt?', required: true},
+      {key: 'nicht', kurz: 'nicht', label: 'Ohne', frage: 'Was lassen wir weg?'}
     ],
 
-    /* Jeder Schritt: eine Frage, ein Ergebnis. karten = womit eine Session beginnen kann (bis drei), die erste liegt oben.
-       In Bauen, Erproben und Im Einsatz kommen davor die Karten, die Claude beim letzten Abschluss vorgeschlagen hat. */
+    /* Jeder Schritt: Überschrift, ein Satz dazu und die Bausteine zur Auswahl. Der erste liegt schon bereit.
+       gross = man schreibt selbst hinein. Ab „Bauen“ kommen davor die Vorschläge, die Claude beim letzten Mal gemacht hat. */
     phases: [
-      {key: 'idee', label: 'Idee', frage: 'Lohnt sich das?', ergebnis: 'ein Ja oder ein Nein', icon: 'scale',
+      {key: 'idee', label: 'Idee', titel: 'Was hast du vor?', text: 'Erzähl einfach drauflos. Claude sortiert.', kurz: 'Du erzählst, was du brauchst.', icon: 'quote',
+        karten: 'klaeren',
+        fields: [{key: 'idee', label: 'Idee', type: 'textarea'}, {key: 'kontakt', label: 'Idee von', type: 'text'}]},
+      {key: 'klaeren', label: 'Beschreiben', titel: 'Was soll entstehen?', text: 'Erzähl einfach drauflos. Claude sortiert.', kurz: 'Claude macht daraus eine klare Beschreibung.', icon: 'edit',
         karten: [
-          {key: 'entscheiden', label: 'Abwägen', icon: 'scale', frage: 'Was macht dich unsicher?', auftrag: 'Hilf mir zu entscheiden, ob sich das lohnt: Wie groß ist das Problem, wen trifft es, gibt es im Haus schon etwas? Schließ mit Ja oder Nein und einem Satz Begründung.'},
-          {key: 'spinnen', label: 'Weiterspinnen', icon: 'sketch', frage: 'In welche Richtung?', auftrag: 'Zeig drei deutlich verschiedene Richtungen, je zwei Sätze, und was sie im Alltag ändern.'}],
-        fields: [{key: 'idee', label: 'Idee', type: 'textarea'}, {key: 'kontakt', label: 'Angestoßen von', type: 'text'}]},
-      {key: 'klaeren', label: 'Klären', frage: 'Worum geht es genau?', ergebnis: 'ein Steckbrief in fünf Zeilen', icon: 'edit',
-        karten: [
-          {key: 'erzaehlen', label: 'Erzählen', icon: 'quote', gross: true, frage: 'Erzähl drauflos. Claude macht daraus den Steckbrief.', auftrag: 'Mach aus meinem Text den Steckbrief. Frag höchstens drei Dinge nach, die wirklich fehlen. Noch kein Code.'},
-          {key: 'skizze', label: 'Skizzieren', icon: 'sketch', frage: 'Was willst du sehen?', auftrag: 'Zeig zwei bis drei sehr verschiedene Entwürfe als klickbare Skizze mit Demo-Daten. Noch keine fertige App.'},
-          {key: 'pruefen', label: 'Widersprechen', icon: 'warning', frage: 'Welche Annahme soll wackeln?', auftrag: 'Greif den Steckbrief an: Welche Annahme ist am wackligsten, und wie testen wir sie schnell?'}],
+          {key: 'erzaehlen', label: 'Beschreiben', icon: 'quote', gross: true, frage: 'Was nervt? Wer braucht es? Was wäre besser?', auftrag: 'Mach aus meinem Text eine kurze Beschreibung. Frag höchstens drei Dinge nach. Sag ehrlich, wenn es sich nicht lohnt oder es das schon gibt. Noch kein Code.', leer: 'Frag mich, was ich vorhabe.'},
+          {key: 'skizze', label: 'Entwürfe zeigen', icon: 'sketch', gross: true, frage: 'Was möchtest du sehen?', auftrag: 'Zeig mir zwei bis drei sehr verschiedene Entwürfe zum Anklicken, mit erfundenen Daten. Noch keine fertige App.'},
+          {key: 'pruefen', label: 'Schwachstellen finden', icon: 'search', gross: true, frage: 'Wo bist du unsicher?', auftrag: 'Such die wackligste Annahme in der Beschreibung und sag, wie wir sie schnell prüfen.'}],
         fields: [
-          {key: 'fuerwen', label: 'Für', type: 'textarea', required: true}, {key: 'problem', label: 'Heute', type: 'textarea', required: true},
-          {key: 'bedarfe', label: 'Künftig', type: 'textarea', required: true}, {key: 'fertig', label: 'Fertig, wenn', type: 'textarea', required: true},
-          {key: 'nicht', label: 'Nicht dabei', type: 'textarea'},
-          {key: 'besonderheiten', label: 'Merkmale', type: 'multi', options: []},
-          {key: 'abweichungen', label: 'Anders als sonst', type: 'textarea', rows: 2}]},
-      {key: 'bauen', label: 'Bauen', frage: 'Funktioniert es?', ergebnis: 'eine Version, die mit Demo-Daten läuft', icon: 'hammer', gate: 'pilot',
+          {key: 'fuerwen', label: 'Für wen ist das?', type: 'textarea', rows: 2}, {key: 'problem', label: 'Was läuft heute schlecht?', type: 'textarea', rows: 2},
+          {key: 'bedarfe', label: 'Was soll besser werden?', type: 'textarea', rows: 2}, {key: 'fertig', label: 'Woran merkst du, dass es klappt?', type: 'textarea', rows: 2},
+          {key: 'nicht', label: 'Was lassen wir weg?', type: 'textarea', rows: 2},
+          {key: 'besonderheiten', label: 'Besonderheiten', type: 'multi', options: []},
+          {key: 'abweichungen', label: 'Technik, die von den Regeln abweicht', type: 'textarea', rows: 2}]},
+      {key: 'bauen', label: 'Bauen', titel: 'Was bauen wir heute?', text: 'Nimm einen Vorschlag oder sag, was du willst.', kurz: 'Runde für Runde wächst die App, mit erfundenen Daten.', icon: 'hammer', gate: 'pilot',
         karten: [
-          {key: 'erste', label: 'Erste Version', icon: 'hammer', nurAnfang: true, frage: 'Was ist dir am wichtigsten?', auftrag: 'Bau die erste klickbare Version mit Demo-Daten: der wichtigste Ablauf von Anfang bis Ende.'},
-          {key: 'fehler', label: 'Reparieren', icon: 'wrench', frage: 'Was ist kaputt?', auftrag: 'Behebe den Fehler: erst die Ursache nennen, dann die kleinste Änderung. Sonst nichts anfassen.'},
-          {key: 'schliff', label: 'Feinschliff', icon: 'brush', frage: 'Was stört noch?', auftrag: 'Verbessere Bedienung und Gestaltung. Keine neuen Funktionen.'},
-          {key: 'testen', label: 'Prüfen', icon: 'eye', frage: 'Worauf achten?', auftrag: 'Geh die offenen Punkte vom Laufzettel durch, teste sie und behebe, was fehlt. Nenn, was nur ich prüfen kann.'}],
+          {key: 'erste', label: 'Erste Version bauen', icon: 'hammer', nurAnfang: true, auftrag: 'Bau die erste Version zum Anklicken, mit erfundenen Daten: der wichtigste Ablauf von Anfang bis Ende.', fertig: 'der wichtigste Ablauf einmal durchläuft'},
+          {key: 'eigen', label: 'Eigener Wunsch', icon: 'edit', gross: true, frage: 'Was soll heute passieren?', auftrag: '', leer: 'Frag mich, was heute dran ist.'},
+          {key: 'fehler', label: 'Fehler beheben', icon: 'wrench', gross: true, frage: 'Was ist kaputt?', auftrag: 'Behebe den Fehler. Nenn erst die Ursache, dann mach die kleinste Änderung. Sonst nichts anfassen.', fertig: 'der Fehler nicht mehr auftritt', leer: 'Frag mich, was kaputt ist.'},
+          {key: 'schliff', label: 'Schöner machen', icon: 'brush', auftrag: 'Mach Bedienung und Aussehen besser. Keine neuen Funktionen.', fertig: 'jemand Neues sich sofort zurechtfindet'},
+          {key: 'testen', label: 'Gründlich testen', icon: 'eye', auftrag: 'Teste alles einmal durch und behebe, was nicht geht. Sag mir, was nur ich prüfen kann.', fertig: 'alles einmal ohne Fehler durchläuft'}],
         fields: [
           {key: 'stand', label: 'Stand', type: 'textarea', rows: 3}, {key: 'naechstes', label: 'Nächster Schritt', type: 'textarea', rows: 2},
-          {key: 'repo', label: 'Repository', type: 'url', placeholder: 'https://github.com/…'}, {key: 'testsite', label: 'Test-Website', type: 'url'}]},
-      {key: 'erproben', label: 'Erproben', frage: 'Hilft es wirklich?', ergebnis: 'Rückmeldungen von echten Leuten', icon: 'users', gate: 'live',
+          {key: 'repo', label: 'GitHub', type: 'url', placeholder: 'https://github.com/…'}, {key: 'testsite', label: 'Testseite', type: 'url'}]},
+      {key: 'erproben', label: 'Testen', titel: 'Was sagen die Leute?', text: 'Schreib auf, was beim Ausprobieren auffällt. Daraus wird der nächste Auftrag.', kurz: 'Echte Leute probieren aus, du sammelst, was auffällt.', icon: 'users', gate: 'live',
         karten: [
-          {key: 'feedback', label: 'Auswerten', icon: 'users', frage: 'Was hast du beobachtet?', auftrag: 'Sortier die Rückmeldungen: Was blockiert, was stört, was ist Wunsch? Behebe jetzt, was blockiert, dann, was stört. Wünsche nur auflisten.'},
-          {key: 'fehler', label: 'Reparieren', icon: 'wrench', frage: 'Was ist kaputt?', auftrag: 'Behebe den Fehler: erst die Ursache nennen, dann die kleinste Änderung. Echte Daten nicht anfassen.'},
-          {key: 'uebergabe', label: 'Beschreiben', icon: 'file', frage: 'Für wen?', auftrag: 'Schreib eine halbe Seite für die Vertretung: neu aufsetzen, was kaputtgehen kann, was dann zu tun ist.'}],
+          {key: 'feedback', label: 'Rückmeldungen umsetzen', icon: 'users', auftrag: 'Geh die Rückmeldungen durch. Behebe erst, was Leute aufhält, dann, was stört. Neue Wünsche nur auflisten.', fertig: 'niemand mehr hängen bleibt'},
+          {key: 'eigen', label: 'Eigener Wunsch', icon: 'edit', gross: true, frage: 'Was soll heute passieren?', auftrag: '', leer: 'Frag mich, was heute dran ist.'},
+          {key: 'fehler', label: 'Fehler beheben', icon: 'wrench', gross: true, frage: 'Was ist kaputt?', auftrag: 'Behebe den Fehler. Nenn erst die Ursache, dann mach die kleinste Änderung. Echte Daten nicht anfassen.', fertig: 'der Fehler nicht mehr auftritt', leer: 'Frag mich, was kaputt ist.'},
+          {key: 'uebergabe', label: 'Anleitung schreiben', icon: 'file', auftrag: 'Schreib eine halbe Seite für die Vertretung: neu aufsetzen, was kaputtgehen kann, was dann zu tun ist.', fertig: 'die Vertretung ohne Rückfrage klarkommt'}],
         fields: []},
-      {key: 'einsatz', label: 'Im Einsatz', frage: 'Hilft es noch?', ergebnis: 'ein Review: weiter, so lassen oder einstellen', icon: 'check',
+      {key: 'einsatz', label: 'Im Einsatz', titel: 'Läuft alles?', text: 'Fehler und kleine Wünsche erledigst du hier.', kurz: 'Die App läuft. Du behebst Kleinigkeiten und ziehst ab und zu Bilanz.', icon: 'check',
         karten: [
-          {key: 'aendern', label: 'Ändern', icon: 'edit', frage: 'Was soll anders sein?', auftrag: 'Die App läuft mit echten Daten. Setz die kleine Änderung um. Größeres gehört zurück nach Bauen.'},
-          {key: 'fehler', label: 'Reparieren', icon: 'wrench', frage: 'Was ist kaputt?', auftrag: 'Die App läuft mit echten Daten. Erst die Ursache nennen, dann die kleinste Änderung. Sonst nichts anfassen.'},
-          {key: 'review', label: 'Review', icon: 'eye', frage: 'Was hast du beobachtet?', auftrag: 'Bereite das Review vor: Wird die App genutzt, hilft sie, was fehlt? Schließ mit einer Empfehlung: weiterbauen, so lassen oder einstellen.'}],
+          {key: 'aendern', label: 'Etwas ändern', icon: 'edit', gross: true, frage: 'Was soll anders sein?', auftrag: 'Die App läuft mit echten Daten. Mach nur diese kleine Änderung.', leer: 'Frag mich, was anders sein soll.'},
+          {key: 'fehler', label: 'Fehler beheben', icon: 'wrench', gross: true, frage: 'Was ist kaputt?', auftrag: 'Die App läuft mit echten Daten. Nenn erst die Ursache, dann mach die kleinste Änderung. Sonst nichts anfassen.', fertig: 'der Fehler nicht mehr auftritt', leer: 'Frag mich, was kaputt ist.'},
+          {key: 'review', label: 'Bilanz ziehen', icon: 'eye', auftrag: 'Hilf mir bei der Bilanz: Wird die App genutzt, hilft sie, was fehlt? Schließ mit einer Empfehlung: weiterbauen, so lassen oder einstellen.', fertig: 'die Empfehlung in einem Satz dasteht'}],
         fields: [
-          {key: 'liveurl', label: 'Live-Adresse', type: 'url'}, {key: 'betreut', label: 'Betreut von', type: 'text'}, {key: 'vertretung', label: 'Vertretung', type: 'text'},
-          {key: 'betrieb', label: 'Einrichten und Störungen', type: 'textarea', rows: 4}, {key: 'aenderungen', label: 'Änderungen', type: 'textarea', rows: 3},
-          {key: 'review', label: 'Review am', type: 'date'}]}
+          {key: 'liveurl', label: 'Adresse der App', type: 'url'}, {key: 'betreut', label: 'Betreut von', type: 'text'}, {key: 'vertretung', label: 'Vertretung', type: 'text'},
+          {key: 'betrieb', label: 'Anleitung für die Vertretung', type: 'textarea', rows: 4}, {key: 'aenderungen', label: 'Änderungen', type: 'textarea', rows: 3},
+          {key: 'review', label: 'Nächste Bilanz', type: 'date'}]}
     ],
 
-    /* mensch: true = das kann nur ein Mensch bestätigen. Meldet Claude den Punkt als erledigt, ist er beim Ablegen nicht vorausgewählt. */
-    /* Laufzettel: was gelocht sein muss, bevor es weitergeht */
+    /* Bevor es weitergeht. mensch: true = Frage, die nur ein Mensch beantworten kann. Den Rest prüft Claude und meldet es zurück. */
     gates: [
-      {key: 'pilot', label: 'Bereit zum Erproben', kurz: 'Erproben', items: [
-        {key: 'demo', label: 'Läuft mit Demo-Daten durch', kurz: 'Demo'},
-        {mensch: true, key: 'rechte', label: 'Listenrechte sitzen', kurz: 'Rechte'},
-        {mensch: true, key: 'kdg', label: 'Datenschutz (KDG) geklärt', kurz: 'KDG', when: 'personendaten'},
-        {mensch: true, key: 'aussen', label: 'Absender und Texte freigegeben', kurz: 'Nach außen', when: 'aussen'},
-        {mensch: true, key: 'kosten', label: 'Kosten freigegeben', kurz: 'Kosten', when: 'kosten'},
-        {mensch: true, key: 'extern', label: 'Zugriff mit der IT geklärt', kurz: 'Externe', when: 'extern'},
-        {key: 'bestand', label: 'Bestandsdaten bleiben unberührt', kurz: 'Bestand', when: 'bestand'},
-        {key: 'ki', label: 'Läuft auch mit KI aus', kurz: 'KI aus', when: 'ki'}]},
-      {key: 'live', label: 'Bereit für den Einsatz', kurz: 'Einsatz', items: [
-        {mensch: true, key: 'vieraugen', label: 'Echte Leute kommen allein zurecht', kurz: 'Echte Leute'},
-        {key: 'webpart', label: 'Läuft im Webpart auf der echten Seite', kurz: 'Webpart'},
+      {key: 'pilot', label: 'Bevor echte Leute testen', items: [
+        {mensch: true, key: 'rechte', label: 'Sehen alle nur, was sie sehen dürfen?', kurz: 'Rechte'},
+        {mensch: true, key: 'kdg', label: 'Ist der Datenschutz geklärt?', kurz: 'KDG', when: 'personendaten'},
+        {mensch: true, key: 'aussen', label: 'Sind Texte und Absender freigegeben?', kurz: 'Nachrichten', when: 'aussen'},
+        {mensch: true, key: 'kosten', label: 'Sind die Kosten genehmigt?', kurz: 'Kosten', when: 'kosten'},
+        {mensch: true, key: 'extern', label: 'Ist der Zugang mit der IT geklärt?', kurz: 'Externe', when: 'extern'},
+        {key: 'demo', label: 'Einmal komplett durchgespielt', kurz: 'Durchlauf'},
+        {key: 'bestand', label: 'Vorhandene Daten bleiben unberührt', kurz: 'Vorhandene Daten', when: 'bestand'},
+        {key: 'ki', label: 'Läuft auch ohne KI', kurz: 'Ohne KI', when: 'ki'}]},
+      {key: 'live', label: 'Bevor es richtig losgeht', items: [
+        {mensch: true, key: 'vieraugen', label: 'Kommen die Leute allein zurecht?', kurz: 'Echte Leute'},
+        {mensch: true, key: 'webpart', label: 'Läuft es auf der echten Seite?', kurz: 'Echte Seite'},
+        {mensch: true, key: 'oeffentlich', label: 'Hat die Kommunikation zugestimmt?', kurz: 'Freigabe', when: 'oeffentlich'},
+        {mensch: true, key: 'betrieb', label: 'Weiß die Vertretung Bescheid?', kurz: 'Vertretung'},
         {key: 'mobil', label: 'Läuft am Handy', kurz: 'Handy'},
-        {key: 'zustaende', label: 'Leer, Laden und Fehler sind gestaltet', kurz: 'Fehlerfälle'},
-        {key: 'git', label: 'Stand liegt im Repository', kurz: 'Git'},
-        {mensch: true, key: 'oeffentlich', label: 'Von der Kommunikation freigegeben', kurz: 'Freigabe', when: 'oeffentlich'},
-        {mensch: true, key: 'betrieb', label: 'Vertretung weiß Bescheid', kurz: 'Vertretung'}]}
+        {key: 'zustaende', label: 'Verständlich, auch wenn etwas leer ist oder fehlschlägt', kurz: 'Fehlerfälle'},
+        {key: 'git', label: 'Stand liegt auf GitHub', kurz: 'GitHub'}]}
     ],
 
     portal: [
-      {key: 'sichtbar', label: 'Im Projekte-Portal zeigen', type: 'bool'},
-      {key: 'text', label: 'Text fürs Intranet', type: 'textarea', rows: 2, hint: 'Ein, zwei Sätze ohne Fachbegriffe.'}
+      {key: 'sichtbar', label: 'Im Intranet zeigen', type: 'bool'},
+      {key: 'text', label: 'Text fürs Intranet', type: 'textarea', rows: 2, hint: 'Leer heißt: der kurze Satz von oben.'}
     ],
 
-    /* Grundsätze: einmal in die Anweisungen des Claude-Projekts „Werkbank“ */
+    /* Regeln: einmal in die Anweisungen des Claude-Projekts „Werkbank“ */
     bausteine: [
-      {key: 'grundsaetze', name: 'Grundsätze', sort: 10, inhalt: [
+      {key: 'grundsaetze', name: 'Rahmen', sort: 10, inhalt: [
         'Wir bauen Werkzeuge für Mitarbeitende der Caritas im Erzbistum Berlin.',
         '- Standard: HTML, CSS und JavaScript ohne Build, Daten in SharePoint-Listen, eingebunden per Code-Editor-Webpart. Kein SPFx, kein Dataverse, keine Premium-Connectoren ohne Absprache.',
         '- Kommandozeile und PowerShell sind gesperrt: Alles muss im Browser gehen.',
@@ -123,17 +129,16 @@
         '- Antworte knapp: erst das Ergebnis, Code als vollständige Dateien, keine Nacherzählung.',
         '- Teste, bevor du übergibst, und zeig den Beleg (Bildschirmfoto oder Testergebnis). Nenn eine Commit-Nachricht.',
         '- Nutze vorhandene Bausteine (Klar, gemeinsames Datenmodul), statt Gleiches neu zu schreiben.',
-        '- Keine echten Personendaten im Chat.',
-        '- Widersprich, wenn etwas gegen Grundsätze, Steckbrief oder Datenschutz geht.'
+        '- Sprich einfach und direkt, ohne Fachbegriffe. Keine echten Personendaten im Chat.',
+        '- Widersprich, wenn etwas gegen Regeln, Beschreibung oder Datenschutz geht.'
       ].join('\n')},
-      {key: 'sessions', name: 'Sessions', sort: 25, inhalt: [
-        '- Prompts aus der Werkbank nennen Schritt und Auftrag, oft auch „Fertig, wenn“. Daran misst du das Ergebnis.',
-        '- Idee und Klären: kein fertiger Code. Bauen: nur Demo-Daten. Erproben und Im Einsatz: echte Leute, echte Daten, kleine Änderungen.',
-        '- PROJEKT.md im Repository ist das Gedächtnis: Steckbrief, Aufbau, Entscheidungen, Stand. Zuerst lesen, zum Schluss aktualisieren, höchstens eine Seite.',
+      {key: 'sessions', name: 'Zusammenspiel mit der Werkbank', sort: 25, inhalt: [
+        '- Der Prompt nennt den Schritt, was heute dran ist und meist „Klappt, wenn“. Daran misst du das Ergebnis.',
+        '- Idee und Beschreiben: kein fertiger Code. Bauen: nur erfundene Daten. Testen und Im Einsatz: echte Leute, echte Daten, kleine Änderungen.',
+        '- PROJEKT.md im GitHub-Repository ist das Gedächtnis: Beschreibung, Aufbau, Entscheidungen, Stand. Zuerst lesen, zum Schluss aktualisieren, höchstens eine Seite.',
         '- Schreibe ich „Übergabe“: kurze Übergabe für einen neuen Chat (Stand, Offenes, nächste Schritte).',
-        '- Schreibe ich „Abschluss“: nur dieser Block, sonst nichts:',
-        'ABSCHLUSS',
-        '- weiter: ein bis drei nächste Schritte, jeder in einer Session machbar, jeder mit prüfbarem „fertig“. erledigt: nur Punkte vom Laufzettel und Notizen (wörtlich), die jetzt wirklich geschafft sind.'
+        '- Schreibe ich „Feierabend“: antworte nur mit diesem Block:',
+        'ABSCHLUSS'
       ].join('\n')},
       {key: 'klar', name: 'Design: Klar', sort: 30, inhalt: [
         '- Alle Oberflächen in Klar. Referenz ist die Presseschau. Gibt es den Skill „klar-design-system“, lade ihn.',
@@ -157,13 +162,16 @@
 
   var M = WB.method;
   /* Der Block, mit dem jede Session endet. Einmal in den Grundsätzen, zur Not auch einzeln kopierbar. */
-  M.abschluss = '```werkbank\n{"stand": "…", "version": "0.0", "geprueft": "…",\n "weiter": [{"titel": "…", "fertig": "…"}],\n "entscheidungen": [{"titel": "…", "grund": "…"}],\n "erledigt": [], "projektdatei": true,\n "steckbrief": {"fuer": "…", "heute": "…", "kuenftig": "…", "fertig": "…", "nicht": "…"}}\n```\nsteckbrief nur, wenn er sich geändert hat. projektdatei: true, wenn PROJEKT.md aktuell im Repository liegt.';
+  M.abschluss = '```werkbank\n{"projekt": "Name aus dem Prompt", "stand": "…", "version": "0.0", "geprueft": "…",\n "weiter": [{"titel": "…", "fertig": "…"}],\n "entscheidungen": [{"titel": "…", "grund": "…"}],\n "erledigt": [], "repo": "https://github.com/…", "projektdatei": true,\n "beschreibung": {"titel": "…", "kurz": "…", "fuer": "…", "heute": "…", "kuenftig": "…", "fertig": "…", "nicht": "…", "merkmale": []}}\n```\nweiter: ein bis drei nächste Schritte, jeder in einer Runde machbar, „fertig“ ergänzt „Klappt, wenn …“. erledigt: nur mitgeprüfte Punkte und Notizen (wörtlich), die wirklich geschafft sind. beschreibung nur, wenn neu oder geändert: titel höchstens drei Wörter, kurz ein Satz, merkmale aus personendaten, aussen, kosten, ki, extern, oeffentlich, bestand, mobil. projektdatei: true, wenn PROJEKT.md aktuell auf GitHub liegt. Was fehlt, weglassen.';
   M.bausteine.forEach(function (b) { b.inhalt = b.inhalt.replace('ABSCHLUSS', M.abschluss); });
+  M.phases.forEach(function (ph) { if (typeof ph.karten === 'string') { var von = ph.karten; ph.karten = M.phases.filter(function (x) { return x.key === von; })[0].karten; } });
   M.phases[1].fields.filter(function (f) { return f.key === 'besonderheiten'; })[0].options = M.merkmale;
   M.merkmal = function (key) { return M.merkmale.filter(function (m) { return m.key === key; })[0] || null; };
   /* gesetzte Merkmale in fester Reihenfolge */
   M.merkmaleVon = function (d) { var f = M.flags(d); return M.merkmale.filter(function (m) { return f.indexOf(m.key) >= 0; }); };
   function has(v, k) { return Array.isArray(v) && v.indexOf(k) >= 0; }
+  /* Erkennt Besonderheiten im geschriebenen Text */
+  M.erkenne = function (t) { t = String(t || ''); return M.merkmale.filter(function (m) { return m.muster && m.muster.test(t); }).map(function (m) { return m.key; }); };
   M.flags = function (d) { return (d && d['klaeren.besonderheiten']) || []; };
   M.phase = function (key) { return M.phases.filter(function (p) { return p.key === key; })[0] || null; };
   M.phaseIndex = function (key) { for (var i = 0; i < M.phases.length; i++) if (M.phases[i].key === key) return i; return -1; };

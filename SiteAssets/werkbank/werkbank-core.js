@@ -6,7 +6,7 @@
   'use strict';
   var WB = W.WB = W.WB || {};
   var M = WB.method;
-  WB.version = '4.0.0-entwurf';
+  WB.version = '4.1.0-entwurf';
 
   /* ------------------------------------------------------------------ Konfiguration */
   var C = WB.config = Object.assign({
@@ -16,7 +16,7 @@
       projekte: 'WB_Projekte', entscheidungen: 'WB_Entscheidungen', sessions: 'WB_Sessions',
       bausteine: 'WB_Bausteine', ideen: 'WB_Ideen', portfolio: 'WB_Portfolio'
     },
-    demoKey: 'werkbank-demo-v4',
+    demoKey: 'werkbank-demo-v5',
     look: 'karton',           /* karton | klar | papier */
     bilder: 'SiteAssets/werkbank/bilder',  /* Ordner für Bildschirmfotos, auf der Website der Werkbank */
     portalUrl: null           /* Adresse der Projekte-Seite im Intranet, für Links */
@@ -383,16 +383,15 @@
   };
   WB.gateDone = function (p, key) { return WB.gateState(p, key).open.length === 0; };
   WB.missing = function (p) {
-    if (M.phaseIndex(p.phase) < 1) return [];
     return M.steckbrief.filter(function (f) { return f.required && U.empty((p.daten || {})['klaeren.' + f.key]); });
   };
   /* Laufzettel eines Schritts: was noch gelocht werden muss. auto = ergibt sich aus dem Steckbrief */
   WB.laufzettel = function (p, phase) {
     var ph = M.phase(phase || p.phase), d = p.daten || {};
-    if (ph.key === 'klaeren') return M.steckbrief.filter(function (f) { return f.required; }).map(function (f) { return {key: f.key, label: f.label, done: !U.empty(d['klaeren.' + f.key]), auto: true}; });
+    if (ph.key === 'klaeren') return M.steckbrief.filter(function (f) { return f.required; }).map(function (f) { return {key: f.key, label: f.frage, done: !U.empty(d['klaeren.' + f.key]), auto: true}; });
     if (!ph.gate) return [];
     var on = d['gate.' + ph.gate] || {};
-    return M.gateItems(ph.gate, d).map(function (i) { return {key: i.key, label: i.label, kurz: i.kurz, done: !!on[i.key], gate: ph.gate}; });
+    return M.gateItems(ph.gate, d).map(function (i) { return {key: i.key, label: i.label, kurz: i.kurz, mensch: !!i.mensch, done: !!on[i.key], gate: ph.gate}; });
   };
 
   /* Merkmale mit Zustand: offen = der zugehörige Punkt auf dem Laufzettel ist noch nicht gelocht (rot erst ab Bauen) */
@@ -416,57 +415,71 @@
     return (bausteine || []).filter(function (b) { return b.aktiv; }).sort(function (a, b) { return (a.sort || 0) - (b.sort || 0); })
       .map(function (b) { return '## ' + b.name + '\n' + b.inhalt.trim(); }).join('\n\n');
   };
-  /* Karten auf der Hand: zuerst die Vorschläge vom letzten Abschluss, dann die festen des Schritts */
+  /* Bausteine zur Auswahl: zuerst Claudes Vorschläge vom letzten Mal, dann die festen des Schritts */
   P.karten = function (p) {
     var ph = M.phase(p.phase) || M.phases[0], d = p.daten || {}, w = [];
     if (M.phaseIndex(p.phase) >= 2) {
       w = (Array.isArray(d['bauen.weiter']) ? d['bauen.weiter'] : []).slice(0, 3);
       if (!w.length && val(d, 'bauen.naechstes')) w = [{titel: val(d, 'bauen.naechstes')}];
     }
-    var fest = ph.karten.filter(function (k) { return !k.nurAnfang || (!w.length && !val(d, 'bauen.stand')); });
-    /* Review fällig: dann liegt es oben */
-    if (p.phase === 'einsatz' && d['einsatz.review'] && new Date(d['einsatz.review']) <= new Date()) { fest = fest.filter(function (k) { return k.key === 'review'; }).concat(fest.filter(function (k) { return k.key !== 'review'; })); w = []; }
-    return w.map(function (x, i) { return {key: 'w' + i, label: x.titel, fertig: x.fertig || '', vorschlag: true, icon: 'arrow-right', frage: 'Noch etwas dazu?', auftrag: ''}; }).concat(fest);
+    w = w.map(function (x, i) { return {key: 'w' + i, label: String(x.titel).replace(/\.$/, ''), fertig: x.fertig || '', vorschlag: true, auftrag: ''}; });
+    var fest = ph.karten.filter(function (k) { return !k.nurAnfang || (!w.length && !val(d, 'bauen.stand')); }), vor = '';
+    if (p.phase === 'einsatz' && d['einsatz.review'] && new Date(d['einsatz.review']) <= new Date()) vor = 'review';
+    if (p.phase === 'erproben' && (d['projekt.notizen'] || []).length) vor = 'feedback';
+    return vor ? fest.filter(function (k) { return k.key === vor; }).concat(w, fest.filter(function (k) { return k.key !== vor; })) : w.concat(fest);
   };
   P.karte = function (p, key) { var ks = P.karten(p); return ks.filter(function (k) { return k.key === key; })[0] || ks[0]; };
-  P.offen = function (p) { var ph = M.phase(p.phase); return ph && ph.gate ? WB.laufzettel(p).filter(function (i) { return !i.done; }) : []; };
-  P.steckbrief = function (d) { return M.steckbrief.map(function (f) { var v = val(d, 'klaeren.' + f.key); return v ? f.anfang + ': ' + v.replace(/\s*\n+\s*/g, ' / ') : ''; }).filter(Boolean).concat(val(d, 'klaeren.abweichungen') ? ['Anders als sonst: ' + val(d, 'klaeren.abweichungen')] : []).join('\n'); };
-  /* Zettel: was dem Auftrag beiliegt. fest = bleibt immer, aus = liegt anfangs daneben */
-  P.zettel = function (p, ctx, mitGrundsaetze) {
+  P.steckbrief = function (d) { return M.steckbrief.map(function (f) { var v = val(d, 'klaeren.' + f.key); return v ? f.label + ': ' + v.replace(/\s*\n+\s*/g, ' / ') : ''; }).filter(Boolean).concat(val(d, 'klaeren.abweichungen') ? ['Technik: ' + val(d, 'klaeren.abweichungen')] : []).join('\n'); };
+  /* Steine, aus denen das Haus besteht. reihe: grund (was Claude weiß) | wand (Besonderheiten) | oben (Notizen).
+     text = Zeile im Prompt, hilfe = was man beim Antippen liest, weg = lässt sich für heute weglassen, aus = liegt gar nicht erst dabei */
+  P.steine = function (p, ctx, mitRegeln) {
     ctx = ctx || {}; var d = p.daten || {}, out = [], ab = M.phaseIndex(p.phase) >= 2, repo = val(d, 'bauen.repo'), datei = ab && repo && d['projekt.datei'];
-    function add(key, label, icon, kurz, text, x) { if (text) out.push(Object.assign({key: key, label: label, icon: icon, kurz: U.trunc(String(kurz).replace(/\s+/g, ' ').trim(), 90), text: text}, x || {})); }
-    if (p.phase === 'idee') add('idee', 'Idee', 'bookmark', val(d, 'idee.idee') || p.kurz, 'Idee: ' + (val(d, 'idee.idee') || p.kurz || p.titel));
-    if (datei) add('datei', 'PROJEKT.md', 'code', 'Steckbrief, Aufbau und Entscheidungen im Repository', 'Zuerst lesen: PROJEKT.md in ' + repo);
-    if (p.phase !== 'idee') { var sb = P.steckbrief(d); add('steckbrief', 'Steckbrief', 'bookmark', sb.replace(/\n/g, ' · '), sb && '## Steckbrief\n' + sb + (ab && repo && !datei ? '\nLeg daraus PROJEKT.md in ' + repo + ' an.' : ''), {aus: !!datei}); }
-    if (ab) add('stand', 'Stand', 'layers', val(d, 'bauen.stand'), val(d, 'bauen.stand') && 'Stand: ' + val(d, 'bauen.stand'));
-    var ents = (ctx.entscheidungen || []).slice().sort(function (a, b) { return new Date(b.erstellt) - new Date(a.erstellt); }).slice(0, 5).map(function (e) { return e.titel; }).join(' · ');
-    add('entscheidungen', 'Entschieden', 'check', ents, ents && 'Entschieden: ' + ents, {aus: !!datei});
-    var no = (Array.isArray(d['projekt.notizen']) ? d['projekt.notizen'] : []).map(function (n) { return n.t; });
-    if (no.length) add('notizen', p.phase === 'erproben' ? 'Rückmeldungen' : 'Notizen', 'edit', no.join(' · '), (p.phase === 'erproben' ? 'Rückmeldungen' : 'Notizen') + (ctx.alleNotizen ? '' : ' (nur, was zum Auftrag passt)') + ':\n' + no.map(function (n) { return '- ' + n; }).join('\n'));
-    var ms = WB.merkmale(p), fest = ms.some(function (x) { return x.m.fest; });
-    if (ms.length) add('achtung', 'Achtung', 'data-shield', ms.map(function (x) { return x.m.kurz; }).join(' · '), 'Achtung: ' + ms.map(function (x) { return x.zeile; }).join('. ') + '.', {fest: fest});
-    var of = P.offen(p); if (of.length) add('laufzettel', 'Laufzettel', 'list', of.map(function (i) { return i.kurz; }).join(' · '), 'Offen bis ' + (M.phases[M.phaseIndex(p.phase) + 1] || {}).label + ': ' + of.map(function (i) { return i.kurz; }).join(', ') + '.');
-    if ((ctx.bausteine || []).length) add('grundsaetze', 'Grundsätze', 'file', 'Nur nötig ohne Claude-Projekt „Werkbank“', P.rules(ctx.bausteine).replace(/^## /gm, '## Grundsatz: '), {aus: !mitGrundsaetze});
+    function add(key, reihe, label, icon, text, hilfe, x) { if (text || (x && x.leer)) out.push(Object.assign({key: key, reihe: reihe, label: label, icon: icon, text: text, hilfe: hilfe || text}, x || {})); }
+    if (!ab) M.steckbrief.slice(0, 3).forEach(function (f) { var v = val(d, 'klaeren.' + f.key); add('s.' + f.key, 'grund', f.label, '', v, v, {feld: f, leer: !v}); });
+    else {
+      var sb = P.steckbrief(d);
+      if (datei) add('datei', 'grund', 'Projektwissen', 'bookmark', 'Zuerst lesen: PROJEKT.md in ' + repo, 'Claude liest zuerst die Datei PROJEKT.md auf GitHub. Dort steht alles, was bisher vereinbart ist.', {weg: true});
+      else add('steckbrief', 'grund', 'Beschreibung', 'bookmark', sb && '## Beschreibung\n' + sb + (repo ? '\nLeg daraus PROJEKT.md in ' + repo + ' an.' : ''), sb, {weg: true});
+      add('stand', 'grund', 'Stand' + (p.version ? ' ' + p.version : ''), 'layers', val(d, 'bauen.stand') && 'Stand: ' + val(d, 'bauen.stand'), val(d, 'bauen.stand'), {weg: true});
+      var ents = (ctx.entscheidungen || []).slice().sort(function (a, b) { return new Date(b.erstellt) - new Date(a.erstellt); }).slice(0, 5).map(function (e) { return e.titel; }).join(' · ');
+      if (!datei) add('entscheidungen', 'grund', 'Entschieden', 'check', ents && 'Entschieden: ' + ents, ents, {weg: true});
+    }
+    WB.merkmale(p).forEach(function (x) { add('m.' + x.m.key, 'wand', x.m.kurz, x.m.icon, x.zeile, x.m.hilfe, {merkmal: x.m.key, offen: x.offen}); });
+    var pr = ab ? WB.laufzettel(p).filter(function (i) { return !i.done && !i.mensch; }) : [];
+    if (pr.length) add('pruefen', 'wand', 'Mitprüfen', 'list', 'Bitte mitprüfen: ' + pr.map(function (i) { return i.kurz; }).join(', ') + '.', 'Claude prüft nebenbei: ' + pr.map(function (i) { return i.label; }).join(', ') + '.', {weg: true});
+    (Array.isArray(d['projekt.notizen']) && ab ? d['projekt.notizen'] : []).forEach(function (n, i) { add('n.' + i, 'oben', n.t, '', n.t, n.t, {notiz: i, weg: true, nkey: n.am || n.t}); });
+    if (mitRegeln && (ctx.bausteine || []).length) add('grundsaetze', 'grund', 'Regeln', 'file', P.rules(ctx.bausteine).replace(/^## /gm, '## Regel: '), 'Eure Regeln stehen ganz im Prompt, weil du ohne Claude-Projekt arbeitest.');
     return out;
   };
-  /* opts: {heute, karte, mitGrundsaetze, wahl: {zettel: true|false}}; ctx: {entscheidungen, bausteine}
-     Der Auftrag steht oben, dann nur, was diese Session braucht. Was immer gilt, steht einmal im Claude-Projekt. */
+  /* opts: {text, ziel, karte, mitRegeln, wahl: {stein: false}}; ctx: {entscheidungen, bausteine}
+     Oben steht, was heute dran ist. Darunter nur, was Claude dafür wissen muss. */
   P.build = function (p, opts, ctx) {
     opts = opts || {}; ctx = ctx || {};
-    var ph = M.phase(p.phase) || M.phases[0], w = opts.wahl || {}, k = P.karte(p, opts.karte), z = P.zettel(p, Object.assign({}, ctx, {alleNotizen: k.key === 'feedback' || k.key === 'review'}), opts.mitGrundsaetze), text = String(opts.heute || '').trim(), L = [];
-    z.forEach(function (x) { x.drin = x.fest || (w[x.key] == null ? !x.aus : !!w[x.key]); });
-    function t(key) { var x = z.filter(function (y) { return y.key === key; })[0]; return x && x.drin ? x.text : ''; }
+    var ph = M.phase(p.phase) || M.phases[0], ab = M.phaseIndex(p.phase) >= 2, w = opts.wahl || {}, k = P.karte(p, opts.karte), st = P.steine(p, ctx, opts.mitRegeln), text = k.gross ? String(opts.text || '').trim() : '', L = [];
+    var ziel = ab ? String(opts.ziel != null ? opts.ziel : k.fertig || '').trim() : val(p.daten || {}, 'klaeren.fertig');
+    st.forEach(function (x) { x.drin = !!x.text && (w[x.nkey || x.key] == null ? !x.aus : !!w[x.nkey || x.key]); });
+    function drin(f) { return st.filter(function (x) { return x.drin && f(x); }); }
+    function eins(key) { return drin(function (x) { return x.key === key; }).map(function (x) { return x.text; })[0] || ''; }
     L.push('# ' + p.titel + ' · ' + ph.label + (p.version ? ' · v' + p.version : ''));
-    L.push('Auftrag: ' + (k.vorschlag ? k.label.replace(/\.?$/, '.') : k.auftrag));
-    if (text) L.push(k.gross ? 'Mein Text:\n' + text : text);
-    if (k.fertig) L.push('Fertig, wenn: ' + k.fertig);
-    var rest = ['datei', 'idee', 'steckbrief', 'stand', 'entscheidungen', 'notizen', 'achtung', 'laufzettel'].map(t).filter(Boolean); if (rest.length) L.push('', rest.join('\n'));
-    var fehlt = p.phase === 'klaeren' ? WB.missing(p) : []; if (fehlt.length && fehlt.length < 4) L.push('Fehlt noch: ' + fehlt.map(function (f) { return '„' + f.label + '“'; }).join(', ') + '.');
-    if (t('grundsaetze')) L.push('', t('grundsaetze')); else L.push('', 'Regeln und Abschluss: siehe Claude-Projekt „Werkbank“.');
+    var heute = k.vorschlag ? k.label + '.' : k.auftrag;
+    if (heute || !text) L.push('Heute: ' + (heute + (k.gross && !text && k.leer ? (heute ? ' ' : '') + k.leer : '')));
+    if (text) L.push(heute ? (ab ? text : 'Mein Text:\n' + text) : 'Heute: ' + text);
+    if (ab && ziel) L.push('Klappt, wenn: ' + ziel.replace(/^(klappt|fertig),? wenn:?\s*/i, ''));
+    var rest = [eins('datei'), ab ? eins('steckbrief') : (function () { var sb = P.steckbrief(p.daten || {}); return sb ? '## Bisherige Beschreibung\n' + sb : ''; })(), eins('stand'), eins('entscheidungen')];
+    var no = drin(function (x) { return x.reihe === 'oben'; }); if (no.length) rest.push((k.key === 'feedback' ? 'Rückmeldungen' : 'Außerdem, wenn es zu heute passt') + ':\n' + no.map(function (x) { return '- ' + x.text; }).join('\n'));
+    var me = drin(function (x) { return x.merkmal; }); if (me.length) rest.push('Wichtig: ' + me.map(function (x) { return x.text; }).join('. ') + '.');
+    rest.push(eins('pruefen')); rest = rest.filter(Boolean); if (rest.length) L.push('', rest.join('\n'));
+    if (!ab) { var fehlt = WB.missing(p); if (fehlt.length && fehlt.length < 4) L.push('Das fehlt noch: ' + fehlt.map(function (f) { return f.frage; }).join(' ')); }
+    L.push('', eins('grundsaetze') || 'Es gelten die Regeln aus dem Claude-Projekt „Werkbank“.');
     var out = L.join('\n') + '\n';
-    return {text: out, chars: out.length, zettel: z, karte: k, karten: P.karten(p)};
+    return {text: out, chars: out.length, steine: st, karte: k, karten: P.karten(p), ziel: ziel, ab: ab, worte: (heute + ' ' + text).trim().split(/\s+/).filter(Boolean).length, eigen: text.split(/\s+/).filter(Boolean).length};
   };
-  P.abschluss = function () { return 'Abschluss. Antworte nur mit diesem Block:\n' + M.abschluss; };
+  P.abschluss = function () { return 'Feierabend. Antworte nur mit diesem Block:\n' + M.abschluss; };
+  /* Titel aus dem ersten Satz, bis Claude einen besseren vorschlägt */
+  WB.titelAus = function (t) {
+    var x = String(t || '').trim().split(/[.!?\n:–]/)[0].replace(/^(ich|wir)\s+(möchte[n]?|hätte[n]?|brauche[n]?|will|wollen|bräuchte[n]?)\s+(gern[e]?\s+)?((eine?[nrms]?|die|der|das|den)\s+)?/i, '').trim(), w = x.split(/\s+/).slice(0, 5).join(' ').replace(/[,;]$/, '');
+    w = w || 'Neue Idee'; return U.trunc(w.charAt(0).toUpperCase() + w.slice(1), 60);
+  };
 
   /* ------------------------------------------------------------------ Abschluss lesen */
   var H = WB.harvest = {};
@@ -475,19 +488,19 @@
     var m = raw.match(/```+\s*werkbank\s*\n([\s\S]*?)```/i);
     if (m) return m[1];
     var blocks = raw.match(/```+[a-z]*\s*\n[\s\S]*?```/gi) || [];
-    for (var i = blocks.length - 1; i >= 0; i--) if (/"(stand|naechstes|weiter|steckbrief|werkbank)"/.test(blocks[i])) return blocks[i].replace(/^```+[a-z]*\s*\n/i, '').replace(/```$/, '');
+    for (var i = blocks.length - 1; i >= 0; i--) if (/"(stand|naechstes|weiter|steckbrief|beschreibung|werkbank)"/.test(blocks[i])) return blocks[i].replace(/^```+[a-z]*\s*\n/i, '').replace(/```$/, '');
     var a = raw.indexOf('{'), b = raw.lastIndexOf('}');
     return a >= 0 && b > a ? raw.slice(a, b + 1) : '';
   };
   H.parseJson = function (s) {
     try { return JSON.parse(s); } catch (e1) {
-      try { return JSON.parse(s.replace(/,\s*([}\]])/g, '$1')); } catch (e2) { throw WbError('json', 'Der Block ist kein gültiges JSON.', e2.message); }
+      try { return JSON.parse(s.replace(/,\s*([}\]])/g, '$1')); } catch (e2) { throw WbError('json', 'Der Block ist beim Kopieren kaputtgegangen.', e2.message); }
     }
   };
   /* Ergebnis: {stand, version, naechstes, decisions, erledigt:[{gate,key,label}], felder:[{key,label,neu}], warnings, raw} */
   H.read = function (raw, p) {
     var src = H.extract(raw);
-    if (!src.trim()) throw WbError('leer', 'Im Text steht kein Werkbank-Block.', 'Erwartet: ```werkbank … ```');
+    if (!src.trim()) throw WbError('leer', 'Darin ist kein Ergebnis für die Werkbank.', 'Erwartet: ```werkbank … ```');
     var j = H.parseJson(src), d = p.daten || {}, out = {decisions: [], erledigt: [], felder: [], warnings: [], raw: src.trim()};
     out.stand = String(j.stand || j.zusammenfassung || '').trim();
     out.version = String(j.version || '').trim().replace(/^v/i, '');
@@ -497,6 +510,11 @@
     out.weiter = (Array.isArray(wt) ? wt : [wt]).map(function (x) { return typeof x === 'string' ? {titel: x.trim(), fertig: ''} : {titel: String((x && x.titel) || '').trim(), fertig: String((x && x.fertig) || '').trim()}; }).filter(function (x) { return x.titel && x.titel !== '…'; }).slice(0, 3);
     out.naechstes = out.weiter.length ? out.weiter[0].titel : '';
     out.projektdatei = j.projektdatei === true;
+    var leer = function (x) { return !x || /^…?$/.test(String(x).trim()); }, b = j.beschreibung || {};
+    out.projekt = leer(j.projekt) || /Name aus dem Prompt/.test(j.projekt) ? '' : String(j.projekt).trim();
+    out.repo = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/?$/.test(j.repo || '') ? j.repo : '';
+    out.titel = leer(b.titel) ? '' : U.trunc(String(b.titel).trim(), 60); out.kurz = leer(b.kurz) ? '' : U.trunc(String(b.kurz).trim(), 90);
+    out.merkmale = (Array.isArray(b.merkmale) ? b.merkmale : []).filter(function (k) { return M.merkmal(k); });
     (Array.isArray(j.entscheidungen) ? j.entscheidungen : []).forEach(function (e) {
       if (typeof e === 'string') e = {titel: e};
       var t = String((e && (e.titel || e.title)) || '').trim();
@@ -507,11 +525,11 @@
       var nn = function (x) { return String(x).toLowerCase().replace(/[^a-z0-9äöüß]+/g, ' ').trim(); }, kn = nn(k), treffer = kn.length > 5 && (d['projekt.notizen'] || []).filter(function (n) { var t = nn(n.t); return t === kn || (kn.length > 11 && t.indexOf(kn) === 0) || (t.length > 11 && kn.indexOf(t) === 0); })[0];
       if (treffer) { if (out.notizen.indexOf(treffer.t) < 0) out.notizen.push(treffer.t); return; }
       k = String(k).trim().toLowerCase(); var hit = null;
-      ['pilot', 'live'].forEach(function (g) { M.gateItems(g, d).forEach(function (i) { if (!hit && (i.key === k || i.label.toLowerCase() === k || i.kurz.toLowerCase() === k)) hit = {gate: g, key: i.key, label: i.label}; }); });
-      if (hit && !((d['gate.' + hit.gate] || {})[hit.key])) out.erledigt.push(hit); else if (!hit) out.warnings.push('Nicht auf dem Laufzettel: „' + U.trunc(String(k), 80) + '“.');
+      ['pilot', 'live'].forEach(function (g) { M.gateItems(g, d).forEach(function (i) { if (!hit && (i.key === k || i.label.toLowerCase() === k || i.kurz.toLowerCase() === k)) hit = {gate: g, key: i.key, label: i.label, mensch: !!i.mensch}; }); });
+      if (hit && !((d['gate.' + hit.gate] || {})[hit.key])) out.erledigt.push(hit); else if (!hit) out.warnings.push('Nicht zugeordnet: „' + U.trunc(String(k), 80) + '“.');
     });
-    var f = Object.assign({}, j.felder || {}), sb = j.steckbrief || {};
-    M.steckbrief.forEach(function (x) { var v = sb[x.kurz] || sb[x.key]; if (v && v !== '…') f[x.key] = v; });
+    var f = Object.assign({}, j.felder || {}), sb = Object.assign({}, j.steckbrief || {}, b);
+    M.steckbrief.forEach(function (x) { var v = sb[x.kurz] || sb[x.key]; if (!leer(v)) f[x.key] = v; });
     Object.keys(f).forEach(function (k) {
       var key = k.indexOf('.') < 0 ? 'klaeren.' + k : k, fd = M.field(key);
       if (!fd || fd.type === 'multi' || fd.type === 'gate') { out.warnings.push('Feld „' + k + '“ übersprungen.'); return; }

@@ -10,7 +10,7 @@
       var r = MAP[key].to(model); r.Id = ++seq; r.Created = created || ago(30); r.Modified = modified || r.Created;
       r.AuthorName = authorId === 1 ? 'Demo-Nutzer*in' : 'Jana Becker'; r.AuthorId = authorId || 2; r.etag = '"1"'; return r;
     }
-    var db = {v: 4, seq: 0, projekte: [], entscheidungen: [], sessions: [], bausteine: [], ideen: [], portfolio: []};
+    var db = {v: 5, seq: 0, projekte: [], entscheidungen: [], sessions: [], bausteine: [], ideen: [], portfolio: []};
     M.bausteine.forEach(function (b) { db.bausteine.push(row('bausteine', WB.setup.defaultBaustein(b.key), ago(60))); });
 
     /* Bilder: Karte, Mediathek, Postfach und Trainings zeigen die echten Apps, Presseschau und Medienresonanz die Klar-Vorlagen, der Dienstplan ist gezeichnet. */
