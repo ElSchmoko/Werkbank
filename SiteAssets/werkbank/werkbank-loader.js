@@ -8,7 +8,7 @@
  */
 (function (W, D) {
   'use strict';
-  var V = '3.0.0';
+  var V = '4.4.0';
   var cfg = W.WERKBANK_CONFIG || {};
   var me = D.currentScript || [].slice.call(D.querySelectorAll('script[src*="werkbank-loader"]')).pop();
   var base = cfg.base || (me && me.src ? me.src.split('?')[0].replace(/[^/]*$/, '') : '');
@@ -44,7 +44,7 @@
       var view = el.getAttribute('data-werkbank');
       var file = view === 'projekte' ? 'werkbank-projekte.js' : 'werkbank-app.js';
       var mount = view === 'projekte' ? 'mountPortal' : 'mountApp';
-      ready.then(function () { return W.WB && W.WB[mount] ? null : (view === 'projekte' ? Promise.resolve() : js(base + 'werkbank-stapel.js?v=' + V)).then(function () { return js(base + file + '?v=' + V); }); })
+      ready.then(function () { return W.WB && W.WB[mount] ? null : (view === 'projekte' ? Promise.resolve() : js(base + 'werkbank-satz.js?v=' + V)).then(function () { return js(base + file + '?v=' + V); }); })
         .then(function () { return W.WB[mount](el); })
         .catch(function (e) { fail(el, e); if (W.console) console.error('[Werkbank]', e); });
     });

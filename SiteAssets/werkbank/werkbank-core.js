@@ -6,7 +6,7 @@
   'use strict';
   var WB = W.WB = W.WB || {};
   var M = WB.method;
-  WB.version = '3.0.0';
+  WB.version = '4.4.0';
 
   /* ------------------------------------------------------------------ Konfiguration */
   var C = WB.config = Object.assign({
@@ -16,9 +16,11 @@
       projekte: 'WB_Projekte', entscheidungen: 'WB_Entscheidungen', sessions: 'WB_Sessions',
       bausteine: 'WB_Bausteine', ideen: 'WB_Ideen', portfolio: 'WB_Portfolio'
     },
-    demoKey: 'werkbank-demo-v3',
+    demoKey: 'werkbank-demo-v8',
     look: 'karton',           /* karton | klar | papier */
     bilder: 'SiteAssets/werkbank/bilder',  /* Ordner für Bildschirmfotos, auf der Website der Werkbank */
+    /* Woher die Prompts auf die Kontext-Dateien verweisen. basis enthält die Ordner kontext/ und klar/, kit liefert klar.css und klar.js so, dass ein Prototyp sie laden kann. */
+    kontext: {basis: 'https://raw.githubusercontent.com/ElSchmoko/Werkbank/main/SiteAssets/', kit: 'https://cdn.jsdelivr.net/gh/ElSchmoko/Werkbank@main/SiteAssets/klar/2.0/'},
     portalUrl: null           /* Adresse der Projekte-Seite im Intranet, für Links */
   }, W.WERKBANK_CONFIG || {});
   if (W.WERKBANK_CONFIG && W.WERKBANK_CONFIG.lists) C.lists = Object.assign({}, C.lists, W.WERKBANK_CONFIG.lists);
@@ -348,7 +350,8 @@
   /* Portal-Eintrag aus dem Projekt ableiten und anlegen oder aktualisieren */
   WB.portalStatus = function (p) {
     if (p.phase === 'einsatz') return 'Live';
-    if (p.phase === 'bauen') return WB.gateDone(p, 'pilot') ? 'Pilot' : 'In Entwicklung';
+    if (p.phase === 'erproben') return 'Pilot';
+    if (p.phase === 'bauen') return 'In Entwicklung';
     return 'In Planung';
   };
   WB.portalEntry = function (p) {
@@ -382,17 +385,24 @@
   };
   WB.gateDone = function (p, key) { return WB.gateState(p, key).open.length === 0; };
   WB.missing = function (p) {
-    var ph = M.phase('klaeren');
-    if (M.phaseIndex(p.phase) < 1) return [];
-    return ph.fields.filter(function (f) { return f.required && U.empty((p.daten || {})['klaeren.' + f.key]); });
+    return M.steckbrief.filter(function (f) { return f.required && U.empty((p.daten || {})['klaeren.' + f.key]); });
+  };
+  /* Laufzettel eines Schritts: was noch gelocht werden muss. auto = ergibt sich aus dem Steckbrief */
+  WB.laufzettel = function (p, phase) {
+    var ph = M.phase(phase || p.phase), d = p.daten || {};
+    if (ph.key === 'klaeren') return M.steckbrief.filter(function (f) { return f.required; }).map(function (f) { return {key: f.key, label: f.frage, done: !U.empty(d['klaeren.' + f.key]), auto: true}; });
+    if (!ph.gate) return [];
+    var on = d['gate.' + ph.gate] || {};
+    return M.gateItems(ph.gate, d).map(function (i) { return {key: i.key, label: i.label, kurz: i.kurz, mensch: !!i.mensch, done: !!on[i.key], gate: ph.gate}; });
   };
 
-  /* Merkmale mit Zustand: offen = der zugehörige Prüfpunkt ist noch nicht abgehakt (erst ab Bauen) */
+  /* Merkmale mit Zustand: offen = der zugehörige Punkt auf dem Laufzettel ist noch nicht gelocht (rot erst ab Bauen) */
   WB.merkmale = function (p) {
     var d = p.daten || {}, ab = M.phaseIndex(p.phase) >= 2;
     return M.merkmaleVon(d).map(function (m) {
       var g = m.check && ['pilot', 'live'].filter(function (k) { return M.gate(k).items.some(function (i) { return i.key === m.check && i.when === m.key; }); })[0];
-      return {m: m, offen: !!(ab && g && !(d['gate.' + g] || {})[m.check])};
+      var offen = !!(g && !(d['gate.' + g] || {})[m.check]);
+      return {m: m, offen: ab && offen, zeile: offen ? m.offen : m.klar};
     });
   };
   WB.farbe = function (id) { return (Number(id) || 0) % 7 + 1; };
@@ -403,57 +413,158 @@
   /* ------------------------------------------------------------------ Prompt */
   var P = WB.prompt = {};
   function val(d, k) { var v = d[k]; return v == null ? '' : String(v).trim(); }
-  P.rules = function (bausteine) {
-    return (bausteine || []).filter(function (b) { return b.aktiv; }).sort(function (a, b) { return (a.sort || 0) - (b.sort || 0); })
-      .map(function (b) { return '## ' + b.name + '\n' + b.inhalt.trim(); }).join('\n\n');
+  /* Bausteine der Abteilung: Standard aus der Methode, darüber eigene Fassungen und eigene Bausteine aus der Liste */
+  WB.bibliothek = function (liste) {
+    liste = liste || [];
+    var l = M.kontext.map(function (b) { var e = liste.filter(function (x) { return x.key === 'kontext-' + b.key; })[0]; return Object.assign({}, b, e ? {eintrag: e, aktiv: e.aktiv, inhalt: e.inhalt.split('\n').map(function (z) { return z.replace(/^\s*-\s*/, '').trim(); }).filter(Boolean)} : {}); });
+    return l.concat(liste.filter(function (x) { return /^eigen-/.test(x.key); }).map(function (e) { return {key: e.key, gruppe: 'eigen', name: e.name, icon: 'pin', kurz: e.kategorie || '', aktiv: e.aktiv, link: e.bedingung || '', eintrag: e, inhalt: e.inhalt.split('\n').map(function (z) { return z.replace(/^\s*-\s*/, '').trim(); }).filter(Boolean)}; }));
   };
-  /* Karte der Session: der Auftrag, der oben auf dem Stapel liegt */
-  P.karte = function (p, key) { var ks = (M.phase(p.phase) || M.phases[0]).karten; return ks.filter(function (k) { return k.key === key; })[0] || ks[0]; };
-  /* Zettel: woraus der Prompt besteht. fest = bleibt immer, aus = liegt anfangs daneben */
-  P.zettel = function (p, ctx, mitGrundsaetze) {
-    ctx = ctx || {}; var d = p.daten || {}, out = [], proj = [], st = [];
-    function add(key, label, icon, kurz, text, x) { if (text) out.push(Object.assign({key: key, label: label, icon: icon, kurz: U.trunc(String(kurz).replace(/\s+/g, ' ').trim(), 90), text: text}, x || {})); }
-    if (p.kurz) proj.push('Kurz: ' + p.kurz);
-    [['klaeren.problem', 'Problem'], ['klaeren.fuerwen', 'Für wen'], ['klaeren.bedarfe', 'Bedarfe'], ['klaeren.abweichungen', 'Abweichungen vom Standard'], ['idee.idee', 'Idee'], ['bauen.repo', 'Repository'], ['bauen.testsite', 'Test-Website'], ['einsatz.liveurl', 'Live']].forEach(function (x) {
-      if (x[0] === 'idee.idee' && p.phase !== 'idee') return;
-      var v = val(d, x[0]); if (v) proj.push(x[1] + ': ' + v.replace(/\n+/g, ' / '));
+  /* Welche Bausteine für ein Projekt gelten. projekt.kontext merkt sich nur, was von Hand gewählt wurde. */
+  WB.kontext = function (p, bib) {
+    var d = p.daten || {}, hand = d['projekt.kontext'] || {}, f = M.flags(d), ms = WB.merkmale(p);
+    return (bib || WB.bibliothek()).map(function (b) {
+      var h = hand[b.key] || {}, m = b.merkmal && ms.filter(function (x) { return x.m.key === b.merkmal; })[0], vonSelbst = b.merkmal ? !!m || !!b.aktiv && (d['projekt.nein'] || []).indexOf(b.merkmal) < 0 : !!b.aktiv || (b.mit || []).some(function (k) { return f.indexOf(k) >= 0; });
+      return {b: b, an: b.merkmal ? vonSelbst : h.an != null ? h.an : vonSelbst, offen: !!(m && m.offen), zeile: m ? m.zeile : '', wahl: (b.wahl || []).map(function (w) { return {w: w, an: h.wahl ? h.wahl.indexOf(w.key) >= 0 : !!w.an}; })};
     });
-    add('projekt', 'Projekt', 'bookmark', val(d, 'klaeren.problem') || val(d, 'idee.idee') || p.kurz, proj.map(function (x) { return '- ' + x; }).join('\n'));
-    if (val(d, 'bauen.stand')) st.push('Stand: ' + val(d, 'bauen.stand'));
-    if (val(d, 'bauen.naechstes')) st.push('Nächster Schritt: ' + val(d, 'bauen.naechstes'));
-    add('stand', 'Stand', 'layers', val(d, 'bauen.stand') || val(d, 'bauen.naechstes'), st.join('\n'));
-    var ents = (ctx.entscheidungen || []).slice().sort(function (a, b) { return new Date(b.erstellt) - new Date(a.erstellt); }).slice(0, 5);
-    if (ents.length) add('entscheidungen', 'Entscheidungen', 'check', ents.map(function (e) { return e.titel; }).join(' · '), 'Entscheidungen (gelten):\n' + ents.map(function (e) { return '  - ' + e.titel; }).join('\n'));
-    if (p.phase === 'bauen') { var g = P.offen(p); if (g.open.length) add('pruefpunkte', 'Prüfpunkte', 'list', g.open.map(function (i) { return i.kurz || i.label; }).join(' · '), 'Offen bis „' + g.label + '“: ' + g.open.map(function (i) { return i.label; }).join('; ') + '.'); }
-    M.merkmaleVon(d).forEach(function (m) { add('m.' + m.key, m.kurz, m.icon, m.hinweis.replace(/^[^:]*: /, ''), m.hinweis, {fest: !!m.fest}); });
-    if ((ctx.bausteine || []).length) add('grundsaetze', 'Grundsätze', 'file', 'Nur nötig ohne Claude-Projekt „Werkbank“', P.rules(ctx.bausteine).replace(/^## /gm, '## Grundsatz: '), {aus: !mitGrundsaetze});
-    return out;
   };
-  P.offen = function (p) { var k = WB.gateDone(p, 'pilot') ? 'live' : 'pilot'; return {key: k, label: M.gate(k).label, open: WB.gateState(p, k).open}; };
-  /* opts: {heute, karte, mitGrundsaetze, wahl: {zettel: true|false}}; ctx: {entscheidungen, bausteine} */
+  WB.basis = function (ctx) { var b = (ctx && ctx.basis) || C.kontext.basis; return b.replace(/\/?$/, '/'); };
+  WB.kit = function (ctx) { return ctx && ctx.basis && ctx.basis !== C.kontext.basis ? WB.basis(ctx) + 'klar/2.0/' : C.kontext.kit; };
+  P.satz = function (p) { return M.saetze[(M.phase(p.phase) || M.phases[0]).satz]; };
+  P.vorschlaege = function (p) {
+    var d = p.daten || {}, w = (Array.isArray(d['bauen.weiter']) ? d['bauen.weiter'] : []).slice(0, 3);
+    if (!w.length && val(d, 'bauen.naechstes')) w = [{titel: val(d, 'bauen.naechstes')}];
+    return w.map(function (x) { return {titel: String(x.titel).replace(/\.$/, ''), fertig: String(x.fertig || '').replace(/\.$/, '')}; });
+  };
+  P.arten = function (p) { return (M.phase(p.phase) || {}).arten || []; };
+  P.art = function (p, satz) { return P.arten(p).filter(function (a) { return a.satz === satz; })[0] || null; };
+  /* Was gerade in den Lücken steht. Ab „Bauen“ ist der Satz vorausgefüllt: kopieren reicht. */
+  P.werte = function (p) {
+    var d = p.daten || {}, w = {}, no = Array.isArray(d['projekt.notizen']) ? d['projekt.notizen'] : [];
+    w.achte = (d['projekt.achte'] || []).map(function (t) { return {k: t, p: t, eigen: true}; }); w.kontext = [];
+    if (M.phaseIndex(p.phase) < 2) {
+      ['was', 'wer', 'ablauf', 'womit', 'zuerst', 'leute', 'stunden', 'klappt', 'ohne'].forEach(function (k) { w[k] = val(d, 'klaeren.' + M.luecken[k].feld).replace(/\.$/, ''); });
+      w.dazu = val(d, 'idee.idee') ? [{k: val(d, 'idee.idee'), p: val(d, 'idee.idee'), idee: true}] : []; return w;
+    }
+    var s = d['projekt.satz'] || {}; if (s.schritt && s.schritt !== p.phase) s = {};
+    var arten = P.arten(p), v = P.vorschlaege(p), erste = !v.length && !val(d, 'bauen.stand'), a = arten[0];
+    if (p.phase === 'einsatz' && d['einsatz.review'] && new Date(d['einsatz.review']) <= new Date()) a = arten[2];
+    if (p.phase === 'erproben' && !no.length && v.length) a = arten[2];
+    w.art = s.art != null ? s.art : a.satz; a = P.art(p, w.art);
+    var vor = a && s.art == null ? (a.vorschlaege ? (v.length ? v[0].titel : erste ? M.ersteVersion[0] : '') : a.wahl[0][0]) : '';
+    w.was = s.was != null ? s.was : vor;
+    var tr = v.filter(function (x) { return x.titel === w.was; })[0];
+    w.klappt = s.klappt != null ? s.klappt : tr ? tr.fertig : w.was === M.ersteVersion[0] ? M.ziele[3][0] : (a && a.klappt) || '';
+    w.dazu = no.map(function (n, i) { return {k: n.t, p: M.lang(n.t, [(M.phase(p.phase) || {}).dazu]), notiz: i}; });
+    return w;
+  };
+  /* Auswahl zu einer Lücke: {k: kurz im Satz, p: was in den Prompt kommt, von: 'KI' | 'Notiz', …} */
+  P.wahl = function (p, key, w) {
+    w = w || P.werte(p); var g = M.luecken[key], ab = M.phaseIndex(p.phase) >= 2, ph = M.phase(p.phase), d = p.daten || {}, a = ab && P.art(p, w.art), out = [];
+    function auf(l) { (l || []).forEach(function (x) { if (!out.some(function (o) { return o.k === x[0]; })) out.push({k: x[0], p: x[1]}); }); }
+    if (key === 'art') return P.arten(p).map(function (x) { return {k: x.satz, p: x.regel}; });
+    if (key === 'kontext') return [];
+    if (key === 'dazu') { auf(ph.dazu); return out.filter(function (o) { return !w.dazu.some(function (x) { return x.k === o.k; }); }); }
+    if (key === 'was' && !ab) return M.typen.filter(function (t) { return t.name; }).map(function (t) { return {k: t.name, p: t.lang.split('. ')[0], start: t.satz + ' für ', satz: t.satz}; });
+    if (g.typ) { auf(M.typ(val(d, 'klaeren.typ') || M.typVon(w.was))[key]); return out; }
+    if (key === 'was' && ab) {
+      if (a && a.vorschlaege) P.vorschlaege(p).forEach(function (x) { out.push({k: x.titel, p: x.fertig ? 'Fertig, wenn ' + x.fertig : x.titel, von: 'KI'}); });
+      if (a && a.vorschlaege && !val(d, 'bauen.stand')) auf([M.ersteVersion]);
+      if (a && a.notizen) (d['projekt.notizen'] || []).slice(0, 3).forEach(function (n) { out.push({k: n.t, p: M.lang(n.t, [ph.dazu]), von: 'Notiz'}); });
+      P.arten(p).forEach(function (x) { if (x.kurz) out.push(x.start ? {k: x.kurz, p: x.regel, start: x.start} : {k: x.kurz, p: x.wahl[0][1], art: x.satz, was: x.wahl[0][0]}); });
+      /* Eigene Vorschläge reichen; die allgemeinen kommen nur, wenn es sonst nichts gibt */
+      if (a && !a.kurz && !out.some(function (o) { return o.von; })) auf(a.wahl); return out.slice(0, 6);
+    }
+    if (key === 'klappt' && ab) {
+      var tr = P.vorschlaege(p).filter(function (x) { return x.titel === w.was && x.fertig; })[0]; if (tr) out.push({k: tr.fertig, p: tr.fertig, von: 'KI'});
+      if (a && a.klappt) auf([[a.klappt, M.lang(a.klappt, [M.ziele, g.wahl])]]);
+      if (val(d, 'klaeren.fertig') && !out.some(function (o) { return o.k === val(d, 'klaeren.fertig'); })) out.push({k: val(d, 'klaeren.fertig'), p: P.lang('klappt', val(d, 'klaeren.fertig')), von: 'Beschreibung'});
+    }
+    auf(g.wahl); return out;
+  };
+  P.lang = function (key, t, p, w) {
+    var a = p && w && P.art(p, w.art);
+    return M.lang(t, key === 'klappt' ? [M.luecken.klappt.wahl, M.ziele] : key === 'was' ? [p && M.phaseIndex(p.phase) >= 2 ? [M.ersteVersion].concat((a && a.wahl) || [], (a && a.notizen && (M.phase(p.phase) || {}).dazu) || []) : M.typen.map(function (x) { return [x.satz, x.lang]; })] : M.luecken[key].typ ? M.typen.map(function (x) { return x[key]; }) : M.luecken[key].zahl ? [] : [M.luecken[key].wahl]);
+  };
+  P.steckbrief = function (d) {
+    return M.steckbrief.map(function (f) { var v = val(d, 'klaeren.' + f.key); return v ? f.label + ': ' + punkt(P.lang(f.luecke, v).replace(/\s*\n+\s*/g, ' / ')) : ''; }).filter(Boolean).concat(val(d, 'klaeren.abweichungen') ? ['Technik: ' + punkt(val(d, 'klaeren.abweichungen'))] : []).join('\n');
+  };
+  function punkt(t) { t = String(t || '').trim(); return /[.!?…“]$/.test(t) ? t : t + '.'; }
+  /* opts: {werte}; ctx: {entscheidungen, bib, basis}
+     Gibt den Prompt in Teilen zurück: q = aus welcher Antwort, sek = Abschnitt. Der Prompt trägt allein: Wer ihn liest, braucht kein Vorwissen. */
   P.build = function (p, opts, ctx) {
     opts = opts || {}; ctx = ctx || {};
-    var ph = M.phase(p.phase) || M.phases[0], L = [], w = opts.wahl || {}, z = P.zettel(p, ctx, opts.mitGrundsaetze);
-    z.forEach(function (x) { x.drin = x.fest || (w[x.key] == null ? !x.aus : !!w[x.key]); });
-    function t(k) { var x = z.filter(function (y) { return y.key === k; })[0]; return x && x.drin ? x.text : ''; }
-    L.push('# Werkbank: ' + p.titel + ' · ' + ph.label + (p.version ? ' · v' + p.version : ''));
-    if (t('projekt')) L.push('\n## Projekt\n' + t('projekt'));
-    var st = [t('stand'), t('entscheidungen')].filter(Boolean); if (st.length) L.push('\n## Stand\n' + st.join('\n'));
-    var auftrag = [P.karte(p, opts.karte).auftrag], miss = WB.missing(p);
-    if (opts.heute && opts.heute.trim()) auftrag.unshift('Heute: ' + opts.heute.trim());
-    if (miss.length) auftrag.push('Fehlt noch: ' + miss.map(function (f) { return f.label; }).join(', ') + '.');
-    if (t('pruefpunkte')) auftrag.push(t('pruefpunkte'));
-    M.merkmale.forEach(function (m) { if (t('m.' + m.key)) auftrag.push(t('m.' + m.key)); });
-    L.push('\n## Auftrag\n' + auftrag.join('\n'));
-    L.push(t('grundsaetze') ? '\n' + t('grundsaetze') : '\nGrundsätze, Design und Technik stehen in den Anweisungen des Claude-Projekts „Werkbank“.');
-    var openItems = t('pruefpunkte') ? P.offen(p).open : [];
-    L.push('\n## Ablauf\n- Leg direkt los, antworte knapp, Code als vollständige Dateien. Teste im Demo-Modus, bevor du übergibst.\n' +
-      '- Bei „Übergabe“: nur eine kurze Übergabe für einen neuen Chat (Stand, Offenes, nächste Schritte).\n' +
-      '- Bei „Abschluss“: nur dieser Block, sonst nichts:\n```werkbank\n{"stand": "…", "version": "' + (p.version || '0.1') + '", "naechstes": "…", "entscheidungen": [{"titel": "…", "grund": "…"}]' + (openItems.length ? ', "erledigt": []' : '') + '}\n```' +
-      (openItems.length ? '\n  „erledigt“ nur für Punkte, die in dieser Session geschafft wurden: ' + openItems.map(function (i) { return i.key + ' (' + i.label + ')'; }).join(', ') + '.' : '') +
-      (p.phase === 'klaeren' || p.phase === 'idee' ? '\n  Optional "felder" mit problem, fuerwen, bedarfe, abweichungen.' : ''));
-    var text = L.join('\n') + '\n';
-    return {text: text, chars: text.length, zettel: z, karte: P.karte(p, opts.karte)};
+    var ph = M.phase(p.phase) || M.phases[0], ab = M.phaseIndex(p.phase) >= 2, d = p.daten || {}, w = opts.werte || P.werte(p), T = [], repo = val(d, 'bauen.repo'), sek = '', url = WB.basis(ctx), kit = WB.kit(ctx);
+    var ko = WB.kontext(p, ctx.bib).filter(function (x) { return x.an; }), hat = function (k) { return ko.some(function (x) { return x.b.key === k; }); }, dateien = ko.filter(function (x) { return x.b.datei || x.b.link; });
+    function neu(q, t, x) { if (t) T.push(Object.assign({q: q, t: t, sek: sek}, x || {})); }
+    function teil(k, titel) { sek = k; neu('auto', '\n## ' + titel, {kopf: true}); }
+    function lang(k) { return P.lang(k, w[k], p, w); }
+    function schritte(l) { l.filter(Boolean).forEach(function (t, i) { neu('auto', (i + 1) + '. ' + t); }); }
+    var vorlage = hat('architektur') ? ' Geh von der Startvorlage aus.' : '', pruef = 'Prüf das Ergebnis gegen „Fertig ist es, wenn“ und berichte kurz: geprüft, behoben, offen.';
+
+    sek = 'kopf'; neu('auto', '# ' + p.titel + ' · ' + (ab ? ph.label : 'Plan und Prototyp') + (p.version ? ' · v' + p.version : ''), {kopf: true});
+    neu('auto', ab ? 'Wir entwickeln ein Werkzeug der Caritas Berlin weiter. Alles Nötige steht hier und in den verlinkten Dateien.' : 'Entwickle mit mir ein Werkzeug für die Caritas Berlin: erst ein Plan, dann ein Prototyp zum Anklicken. Alles Nötige steht hier und in den verlinkten Dateien.');
+
+    if (!ab) {
+      teil('aufgabe', 'Aufgabe');
+      neu('was', w.was && 'Was: ' + punkt(lang('was'))); neu('wer', w.wer && 'Für wen: ' + punkt(lang('wer'))); neu('leute', w.leute && 'Nutzung: rund ' + w.leute + '.');
+      neu('ablauf', w.ablauf && 'Ablauf: ' + punkt(lang('ablauf'))); neu('womit', w.womit && 'Daten: ' + punkt(lang('womit'))); neu('zuerst', w.zuerst && 'Startseite: ' + punkt(lang('zuerst')));
+      neu('stunden', w.stunden && 'Aufwand heute: ' + w.stunden + ' pro Woche. Das soll deutlich weniger werden.');
+      neu('klappt', w.klappt && 'Ziel: ' + punkt(lang('klappt'))); neu('ohne', w.ohne && 'Vorerst ohne: ' + punkt(lang('ohne'))); if (w.dazu.length) neu('dazu', 'Außerdem: ' + w.dazu.map(function (x) { return punkt(x.p); }).join(' '));
+      var f = ['wer', 'ablauf', 'womit', 'zuerst'].filter(function (k) { return !w[k]; }); if (f.length && w.was) neu('auto', 'Noch offen, mach im Plan einen Vorschlag: ' + f.map(function (k) { return {wer: 'für wen', ablauf: 'Ablauf', womit: 'Daten', zuerst: 'Startseite'}[k]; }).join(', ') + '.');
+      teil('vorgehen', 'Vorgehen');
+      schritte([dateien.length && 'Lies zuerst die Dateien unter „Kontext“. Lässt sich eine nicht öffnen, nenn sie im Plan und arbeite mit den Punkten, die hier stehen.',
+        'Schreib einen Plan auf höchstens einer Seite, noch ohne Code: Ablauf mit den Ansichten dazu; Daten als Listen mit Spalten und Typen; wie du jeden Kontext-Baustein umsetzt; Annahmen und Risiken; was vorerst wegbleibt. Dazu höchstens drei Fragen, jede mit deinem Vorschlag.',
+        'Halt dann an. Ich antworte mit „Los“ oder mit Korrekturen.',
+        'Bau danach den Prototyp: ein Ablauf von Anfang bis Ende, der wirklich funktioniert, mit rund 15 realistischen, erfundenen Einträgen.' + vorlage + ' Liefere vollständige Dateien.', pruef]);
+    } else {
+      var a = P.art(p, w.art), no = w.dazu.filter(function (x) { return x.k !== w.was; }), dazu = function () { if (no.length) neu('dazu', (ph.key === 'erproben' ? 'Beim Testen fiel auf:' : 'Nicht vergessen, wenn es heute passt:') + '\n' + no.map(function (x) { return '- ' + x.p; }).join('\n')); };
+      teil('aufgabe', 'Heute');
+      if (ph.key === 'erproben') dazu();
+      neu('was', 'Heute ' + (w.art || 'machen wir') + ': ' + (w.was ? punkt(lang('was')) : 'Frag mich, was genau.')); if (a) neu('art', a.regel);
+      neu('klappt', w.klappt && 'Fertig ist es, wenn ' + punkt(lang('klappt'))); if (ph.key !== 'erproben') dazu();
+      teil('stand', 'Stand');
+      if (repo && d['projekt.datei']) neu('auto', 'Beschreibung, Aufbau und Entscheidungen: PROJEKT.md in ' + repo);
+      else { var sb = P.steckbrief(d); neu('auto', sb && sb + (repo ? '\nLeg daraus PROJEKT.md in ' + repo + ' an.' : '')); var en = (ctx.entscheidungen || []).slice().sort(function (x, y) { return new Date(y.erstellt) - new Date(x.erstellt); }).slice(0, 5).map(function (e) { return e.titel; }).join(' · '); neu('auto', en && 'Entschieden: ' + en); }
+      neu('auto', val(d, 'bauen.stand') && 'Zuletzt: ' + val(d, 'bauen.stand')); neu('auto', WB.messung(p).satz && 'Gemessen: ' + WB.messung(p).satz);
+      if (!val(d, 'bauen.stand') && !repo && !P.steckbrief(d)) T.pop();
+      var pr = WB.laufzettel(p, ph.key).filter(function (i) { return !i.done && !i.mensch; });
+      teil('vorgehen', 'Vorgehen');
+      schritte([(repo && d['projekt.datei'] ? 'Lies zuerst PROJEKT.md und den vorhandenen Code' : 'Sieh dir zuerst den vorhandenen Code an') + (dateien.length ? ', dann die Dateien unter „Kontext“, soweit du sie noch nicht kennst.' : '.'),
+        'Plan in höchstens fünf Zeilen, dann gleich umsetzen. Ändert sich etwas an Daten oder Rechten, halt nach dem Plan an und warte auf „Los“.',
+        'Ändere nur, was dafür nötig ist. Liefere vollständige Dateien.', pruef + (pr.length ? ' Bitte mitprüfen: ' + pr.map(function (i) { return i.kurz; }).join(', ') + '.' : '')]);
+    }
+
+    if (ko.length || w.achte.length) {
+      teil('kontext', 'Kontext'); neu('auto', 'Verbindlich. Hier steht das Wichtigste, in den Dateien der Rest.');
+      ko.forEach(function (x) {
+        var b = x.b, z = ['### ' + (b.titel || b.name)];
+        if (b.datei) z.push('Datei: ' + url + 'kontext/' + b.datei); if (b.link) z.push('Datei: ' + b.link);
+        if (b.key === 'design') z.push('Kit für den Prototyp: ' + kit + 'klar.css und ' + kit + 'klar.js', 'Alle Komponenten mit Markup: ' + url + 'klar/2.0/doku/komponenten.md');
+        if (b.vorlage) z.push('Startvorlage: ' + ['index.html', 'app.js', 'daten.js', 'app.css'].map(function (n) { return url + 'kontext/vorlage/' + n; }).join('\n'));
+        if (x.zeile) z.push('- **' + x.zeile + '.**');
+        b.inhalt.forEach(function (t) { z.push('- ' + t); }); x.wahl.forEach(function (o) { if (o.an) z.push('- **' + o.w.name + ':** ' + o.w.satz); });
+        neu('auto', z.join('\n'), {bst: b.key, name: b.name});
+      });
+      if (w.achte.length) neu('kontext', '### Eigene Vorgaben\n' + w.achte.map(function (x) { return '- ' + punkt(x.p); }).join('\n'), {bst: 'achte', name: 'Eigene Vorgaben'});
+    }
+    var fe = ko.filter(function (x) { return x.b.fertig; });
+    if (fe.length) { teil('fertig', 'Fertig ist es, wenn'); neu('auto', fe.map(function (x) { return '- ' + x.b.name + ': ' + x.b.fertig; }).join('\n')); }
+    teil('schluss', 'Zum Schluss'); neu('auto', 'Schreibe ich „Feierabend“, antworte nur mit diesem Block:\n' + M.abschluss.replace('PROJEKT', p.titel.replace(/["\\]/g, '')));
+    var out = T.map(function (x) { return (/^(###|\n##)/.test(x.t) && x.bst ? '\n' : '') + x.t; }).join('\n') + '\n';
+    return {text: out, chars: out.length, teile: T, werte: w, ab: ab, kontext: ko, name: ab ? ('Heute ' + w.art + ' ' + w.was).trim() : 'Plan und Prototyp'};
+  };
+  P.abschluss = function (titel) { return 'Feierabend. Antworte nur mit diesem Block:\n' + M.abschluss.replace('PROJEKT', titel || 'Name aus dem Prompt'); };
+  /* Vorher und jetzt: Menschen und Stunden pro Woche */
+  WB.messung = function (p) {
+    var d = p.daten || {}, l = d['einsatz.messung'], j = Array.isArray(l) && l.length ? l[l.length - 1] : null, v = {leute: M.wert(d['klaeren.leute']), stunden: M.wert(d['klaeren.stunden'])}, z = function (n) { return String(Math.round(n * 10) / 10).replace('.', ','); }, out = {vorher: v, jetzt: j, satz: '', kurz: ''};
+    if (!j) return out; var t = [];
+    if (j.stunden != null) { var diff = v.stunden != null ? v.stunden - j.stunden : null; t.push(v.stunden != null ? 'vorher ' + z(v.stunden) + ', jetzt ' + z(j.stunden) + ' Stunden pro Woche' : 'jetzt ' + z(j.stunden) + ' Stunden pro Woche'); if (diff != null) out.kurz = diff > 0 ? z(diff) + (diff === 1 ? ' Stunde' : ' Stunden') + ' pro Woche gespart' : diff < 0 ? z(-diff) + (diff === -1 ? ' Stunde' : ' Stunden') + ' pro Woche mehr als vorher' : 'Gleich viel Aufwand wie vorher'; }
+    if (j.leute != null) t.push(z(j.leute) + (v.leute != null ? ' von geplant ' + z(v.leute) : '') + ' Menschen nutzen es'); out.satz = t.join('; ') + '.'; return out;
+  };
+  /* Titel aus dem ersten Satz, bis ein besserer vorgeschlagen wird */
+  WB.titelAus = function (t) {
+    var x = String(t || '').trim().split(/[.!?\n:–]/)[0].replace(/^(ich|wir)\s+(möchte[n]?|hätte[n]?|brauche[n]?|will|wollen|bräuchte[n]?)\s+(gern[e]?\s+)?/i, '').replace(/^(eine?[nrms]?|die|der|das|den)\s+/i, '').trim(), w = x.split(/\s+/).slice(0, 5).join(' ').replace(/[,;]$/, '');
+    w = w || 'Neue Idee'; return U.trunc(w.charAt(0).toUpperCase() + w.slice(1), 60);
   };
 
   /* ------------------------------------------------------------------ Abschluss lesen */
@@ -463,34 +574,48 @@
     var m = raw.match(/```+\s*werkbank\s*\n([\s\S]*?)```/i);
     if (m) return m[1];
     var blocks = raw.match(/```+[a-z]*\s*\n[\s\S]*?```/gi) || [];
-    for (var i = blocks.length - 1; i >= 0; i--) if (/"(stand|naechstes|werkbank)"/.test(blocks[i])) return blocks[i].replace(/^```+[a-z]*\s*\n/i, '').replace(/```$/, '');
+    for (var i = blocks.length - 1; i >= 0; i--) if (/"(stand|naechstes|weiter|steckbrief|beschreibung|werkbank)"/.test(blocks[i])) return blocks[i].replace(/^```+[a-z]*\s*\n/i, '').replace(/```$/, '');
     var a = raw.indexOf('{'), b = raw.lastIndexOf('}');
     return a >= 0 && b > a ? raw.slice(a, b + 1) : '';
   };
   H.parseJson = function (s) {
     try { return JSON.parse(s); } catch (e1) {
-      try { return JSON.parse(s.replace(/,\s*([}\]])/g, '$1')); } catch (e2) { throw WbError('json', 'Der Block ist kein gültiges JSON.', e2.message); }
+      try { return JSON.parse(s.replace(/,\s*([}\]])/g, '$1')); } catch (e2) { throw WbError('json', 'Der Block ist beim Kopieren kaputtgegangen.', e2.message); }
     }
   };
   /* Ergebnis: {stand, version, naechstes, decisions, erledigt:[{gate,key,label}], felder:[{key,label,neu}], warnings, raw} */
   H.read = function (raw, p) {
     var src = H.extract(raw);
-    if (!src.trim()) throw WbError('leer', 'Im Text steht kein Werkbank-Block.', 'Erwartet: ```werkbank … ```');
+    if (!src.trim()) throw WbError('leer', 'Darin ist kein Ergebnis für die Werkbank.', 'Erwartet: ```werkbank … ```');
     var j = H.parseJson(src), d = p.daten || {}, out = {decisions: [], erledigt: [], felder: [], warnings: [], raw: src.trim()};
     out.stand = String(j.stand || j.zusammenfassung || '').trim();
     out.version = String(j.version || '').trim().replace(/^v/i, '');
-    out.naechstes = String(j.naechstes || j['nächstes'] || '').trim();
+    out.geprueft = String(j.geprueft || j['geprüft'] || '').trim();
+    if (/^…?$/.test(out.stand)) out.stand = ''; if (/^…?$/.test(out.geprueft)) out.geprueft = '';
+    var wt = j.weiter || j.naechstes || j['nächstes'] || [];
+    out.weiter = (Array.isArray(wt) ? wt : [wt]).map(function (x) { return typeof x === 'string' ? {titel: x.trim(), fertig: ''} : {titel: String((x && x.titel) || '').trim(), fertig: String((x && x.fertig) || '').trim()}; }).filter(function (x) { return x.titel && x.titel !== '…'; }).slice(0, 3);
+    out.naechstes = out.weiter.length ? out.weiter[0].titel : '';
+    out.projektdatei = j.projektdatei === true;
+    var leer = function (x) { return !x || /^…?$/.test(String(x).trim()); }, b = j.beschreibung || {};
+    out.projekt = leer(j.projekt) || /Name aus dem Prompt|^PROJEKT$/.test(j.projekt) ? '' : String(j.projekt).trim();
+    out.repo = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/?$/.test(j.repo || '') ? j.repo : '';
+    out.titel = leer(b.titel) ? '' : U.trunc(String(b.titel).trim(), 60); out.kurz = leer(b.kurz) ? '' : U.trunc(String(b.kurz).trim(), 90);
+    out.merkmale = (Array.isArray(b.merkmale) ? b.merkmale : []).filter(function (k) { return M.merkmal(k); });
     (Array.isArray(j.entscheidungen) ? j.entscheidungen : []).forEach(function (e) {
       if (typeof e === 'string') e = {titel: e};
       var t = String((e && (e.titel || e.title)) || '').trim();
       if (t) out.decisions.push({titel: t, grund: String(e.grund || e.begruendung || '').trim()});
     });
+    out.notizen = [];
     (Array.isArray(j.erledigt) ? j.erledigt : []).forEach(function (k) {
+      var nn = function (x) { return String(x).toLowerCase().replace(/[^a-z0-9äöüß]+/g, ' ').trim(); }, kn = nn(k), treffer = kn.length > 5 && (d['projekt.notizen'] || []).filter(function (n) { var t = nn(n.t), l = nn(M.lang(n.t, [(M.phase(p.phase) || {}).dazu])); return l === kn || t === kn || (kn.length > 11 && t.indexOf(kn) === 0) || (t.length > 11 && kn.indexOf(t) === 0); })[0];
+      if (treffer) { if (out.notizen.indexOf(treffer.t) < 0) out.notizen.push(treffer.t); return; }
       k = String(k).trim().toLowerCase(); var hit = null;
-      ['pilot', 'live'].forEach(function (g) { M.gateItems(g, d).forEach(function (i) { if (!hit && (i.key === k || i.label.toLowerCase() === k)) hit = {gate: g, key: i.key, label: i.label}; }); });
-      if (hit && !((d['gate.' + hit.gate] || {})[hit.key])) out.erledigt.push(hit); else if (!hit) out.warnings.push('Unbekannter Prüfpunkt „' + k + '“.');
+      ['pilot', 'live'].forEach(function (g) { M.gateItems(g, d).forEach(function (i) { if (!hit && (i.key === k || i.label.toLowerCase() === k || i.kurz.toLowerCase() === k)) hit = {gate: g, key: i.key, label: i.label, mensch: !!i.mensch}; }); });
+      if (hit && !((d['gate.' + hit.gate] || {})[hit.key])) out.erledigt.push(hit); else if (!hit) out.warnings.push('Nicht zugeordnet: „' + U.trunc(String(k), 80) + '“.');
     });
-    var f = j.felder || {};
+    var f = Object.assign({}, j.felder || {}), sb = Object.assign({}, j.steckbrief || {}, b);
+    M.steckbrief.forEach(function (x) { var v = sb[x.kurz] || sb[x.key] || sb[x.alt]; if (!leer(v)) f[x.key] = v; });
     Object.keys(f).forEach(function (k) {
       var key = k.indexOf('.') < 0 ? 'klaeren.' + k : k, fd = M.field(key);
       if (!fd || fd.type === 'multi' || fd.type === 'gate') { out.warnings.push('Feld „' + k + '“ übersprungen.'); return; }
@@ -537,21 +662,6 @@
     }
     row.missing = []; row.unindexed = [];
     sp._types = {};
-  };
-
-  /* Standard-Bausteine, die in der Liste noch fehlen */
-  S.missingBausteine = function (have) {
-    var keys = {}; (have || []).forEach(function (b) { keys[b.key] = 1; });
-    return M.bausteine.filter(function (b) { return !keys[b.key]; });
-  };
-  S.defaultBaustein = function (key) {
-    var b = M.bausteine.filter(function (x) { return x.key === key; })[0];
-    return b ? {name: b.name, key: b.key, kategorie: 'Grundsätze', inhalt: b.inhalt, phasen: [], bedingung: '', aktiv: true, version: 1, sort: b.sort} : null;
-  };
-  S.seedBausteine = async function (store, have, log) {
-    var miss = S.missingBausteine(have);
-    for (var i = 0; i < miss.length; i++) { await store.add('bausteine', S.defaultBaustein(miss[i].key)); if (log) log('Baustein „' + miss[i].name + '“ angelegt.'); }
-    return miss.length;
   };
 
   /* Freigaben: WB_Portfolio für alle lesbar, WB_Ideen für alle beschreibbar (nur eigene Einträge), Websiteobjekte lesbar */

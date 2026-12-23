@@ -11,8 +11,8 @@ class Still(SimpleHTTPRequestHandler):
     def end_headers(self):
         self.send_header('Cache-Control', 'no-store'); super().end_headers()
 
-def server():
-    s = ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Still, directory=os.path.join(WURZEL, 'SiteAssets')))
+def server(ordner='SiteAssets'):
+    s = ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Still, directory=os.path.join(WURZEL, ordner)))
     threading.Thread(target=s.serve_forever, daemon=True).start()
     return 'http://localhost:%d/' % s.server_port
 

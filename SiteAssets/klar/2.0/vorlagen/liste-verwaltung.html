@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vorlage Liste und Verwaltung – Regelwerk</title>
+<link rel="stylesheet" href="../klar.css">
+<style>html,body{margin:0;background:#fff}</style>
+<script src="../klar.js"></script>
+</head>
+<body>
+<div class="kl">
+  <div class="kl-page">
+    <div class="kl-top">
+      <span class="kl-kicker">Caritas Berlin<span class="kl-hide-sm"> · Steuern und Compliance</span></span>
+      <div class="kl-top__right"><span class="kl-demo">Demo-Daten</span><span class="kl-gate kl-hide-sm"><svg class="kl-i"><use href="#kl-i-user"/></svg>Websitebesitzer*in</span></div>
+    </div>
+    <header class="kl-mast">
+      <h1 class="kl-title">Regelwerk<span class="kl-dot">.</span></h1>
+      <div class="kl-mast__tools">
+        <label class="kl-search"><svg class="kl-i"><use href="#kl-i-search"/></svg><span class="kl-vh">Regeln durchsuchen</span><input type="search" placeholder="Titel, Paragraf, Stichwort" value="Spende"><button class="kl-search__clear" type="button" aria-label="Suche leeren"><svg class="kl-i"><use href="#kl-i-close"/></svg></button></label>
+        <button class="kl-btn kl-btn--primary" type="button" data-kl-open="dlg-new"><svg class="kl-i"><use href="#kl-i-plus"/></svg>Neue Regel</button>
+      </div>
+    </header>
+    <nav class="kl-nav" role="tablist" data-kl-tabs aria-label="Bereiche">
+      <button role="tab" aria-controls="p-list" aria-selected="true">Regeln <span class="kl-count kl-count--quiet">184</span></button>
+      <button role="tab" aria-controls="p-admin">Verwaltung <span class="kl-count">2</span></button>
+    </nav>
+
+    <section id="p-list" role="tabpanel">
+      <div class="kl-filters kl-filters--stack" style="--tpl:repeat(3,minmax(0,1fr))">
+        <span class="kl-filter is-on"><select aria-label="Bereich"><option value="">Alle Bereiche</option><option selected>Gemeinnützigkeit</option><option>Umsatzsteuer</option><option>Lohnsteuer</option><option>Datenschutz</option></select></span>
+        <span class="kl-filter"><select aria-label="Gilt für"><option value="">Alle Gesellschaften</option><option>Caritasverband</option><option>Caritas Altenhilfe gGmbH</option><option>Caritas Familien- und Jugendhilfe gGmbH</option></select></span>
+        <span class="kl-filter"><select aria-label="Status"><option value="">Jeder Status</option><option>Gültig</option><option>In Prüfung</option><option>Abgelaufen</option></select></span>
+      </div>
+      <div class="kl-results"><span>6 von 184 Regeln</span><button class="kl-link" type="button">Filter zurücksetzen</button></div>
+      <div class="kl-tablewrap">
+        <table class="kl-table kl-table--stack">
+          <thead><tr><th aria-sort="ascending"><button class="kl-sort" type="button">Regel <svg class="kl-i"><use href="#kl-i-arrow-up"/></svg></button></th><th>Gilt für</th><th>Status</th><th><button class="kl-sort" type="button">Geändert</button></th><th class="is-min"><span class="kl-vh">Aktionen</span></th></tr></thead>
+          <tbody data-rows></tbody>
+        </table>
+      </div>
+      <footer class="kl-foot"><span class="kl-meta">Quelle: Liste „Regelwerk“</span><span class="kl-meta">Stand 08.12.2026, 11:42 Uhr</span></footer>
+    </section>
+
+    <section id="p-admin" role="tabpanel" hidden>
+      <div class="kl-admin">
+        <nav class="kl-sidenav" aria-label="Verwaltung">
+          <button type="button" aria-current="page">Einrichtung <span class="kl-count">2</span></button>
+          <button type="button">Bereiche</button>
+          <button type="button">Einstellungen</button>
+          <button type="button">Wartung</button>
+          <button type="button">Einbinden</button>
+        </nav>
+        <div>
+          <div class="kl-panehead">
+            <div><h2 class="kl-h2">Einrichtung</h2><p class="kl-intro">Prüft die SharePoint-Listen dieser Website und legt fehlende Listen, Spalten und Indizes an. Bestehende Einträge bleiben unverändert.</p></div>
+            <button class="kl-btn kl-btn--primary" type="button">Alles einrichten (2)</button>
+          </div>
+          <div class="kl-group"><h3>„Regelwerk“</h3>
+            <ul class="kl-checks">
+              <li><span class="kl-ok is-yes"><svg class="kl-i"><use href="#kl-i-check"/></svg></span><span class="kl-checks__what">Liste</span><span class="kl-checks__det">184 Einträge</span><span></span></li>
+              <li><span class="kl-ok is-yes"><svg class="kl-i"><use href="#kl-i-check"/></svg></span><span class="kl-checks__what">Spalten</span><span class="kl-checks__det">Alle 12 vorhanden</span><span></span></li>
+              <li><span class="kl-ok is-no"></span><span class="kl-checks__what">Indizes</span><span class="kl-checks__det">Für Bereich, Status, Geändert</span><button class="kl-btn kl-btn--sm" type="button">Einrichten</button></li>
+            </ul>
+          </div>
+          <div class="kl-group"><h3>„Regelwerk-Einstellungen“</h3>
+            <ul class="kl-checks">
+              <li><span class="kl-ok is-no"></span><span class="kl-checks__what">Liste</span><span class="kl-checks__det">Fehlt</span><button class="kl-btn kl-btn--sm" type="button">Einrichten</button></li>
+            </ul>
+          </div>
+          <div class="kl-sh kl-sh--hair"><h3 class="kl-sh__title">Einstellungen</h3></div>
+          <div class="kl-tasks">
+            <div class="kl-task"><div><h3>Prüfintervall</h3><p>Nach dieser Zeit erscheint eine Regel als „In Prüfung“.</p></div><span class="kl-select" style="width:180px"><select><option>12 Monate</option><option selected>24 Monate</option></select></span></div>
+            <div class="kl-task"><div><h3>Abgelaufene Regeln zeigen</h3><p>Für Lesende ausgeblendet, für die Verwaltung durchgestrichen.</p></div><label class="kl-switch"><input type="checkbox" checked><span class="kl-vh">Anzeigen</span></label></div>
+          </div>
+          <div class="kl-sh kl-sh--hair"><h3 class="kl-sh__title">Einbinden</h3></div>
+          <ol class="kl-steps">
+            <li><h3>Ordner hochladen</h3><p>Ordner <b>regelwerk</b> nach Websiteobjekte hochladen.</p></li>
+            <li><h3>Code-Webpart einfügen</h3><p>Abschnitt in voller Breite, dann diesen Code:</p><code class="kl-code">&lt;div id="regelwerk-root"&gt;&lt;/div&gt;
+&lt;script src="/sites/Compliance/SiteAssets/regelwerk/regelwerk.js"&gt;&lt;/script&gt;</code></li>
+          </ol>
+          <div class="kl-savebar"><span class="kl-saved">Gespeichert</span><button class="kl-btn" type="button">Verwerfen</button><button class="kl-btn kl-btn--primary" type="button">Speichern</button></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <dialog class="kl-drawer" id="drw" aria-labelledby="drw-t">
+    <div class="kl-dialog__head"><span class="kl-kicker">Gemeinnützigkeit</span><button class="kl-round" type="button" data-kl-close aria-label="Schließen"><svg class="kl-i"><use href="#kl-i-close"/></svg></button></div>
+    <div class="kl-dialog__body kl-stack" style="--gap:20px">
+      <span class="kl-status kl-status--ok">Gültig bis 31.12.2027</span>
+      <h2 class="kl-h2" id="drw-t">Zuwendungsbestätigungen für Sachspenden</h2>
+      <p class="kl-dek kl-dek--sm">Sachspenden werden mit dem gemeinen Wert bestätigt. Bei Spenden aus dem Betriebsvermögen gilt der Entnahmewert. Die Bewertungsunterlagen sind zehn Jahre aufzubewahren.</p>
+      <div class="kl-note"><span class="kl-kicker">Hinweis der Stabsstelle</span><p>Bei Kunstwerken immer ein Gutachten anfordern.</p></div>
+      <dl class="kl-dl"><dt>Rechtsgrundlage</dt><dd>§ 10b Abs. 3 EStG</dd><dt>Gilt für</dt><dd>Alle Gesellschaften</dd><dt>Verantwortlich</dt><dd>Stabsstelle Steuern</dd><dt>Geändert</dt><dd>14. Nov. 2026</dd></dl>
+    </div>
+    <div class="kl-dialog__foot"><button class="kl-btn" type="button"><svg class="kl-i"><use href="#kl-i-link"/></svg>Link kopieren</button><button class="kl-btn kl-btn--ink" type="button"><svg class="kl-i"><use href="#kl-i-edit"/></svg>Bearbeiten</button></div>
+  </dialog>
+
+  <dialog class="kl-dialog" id="dlg-new" aria-labelledby="dlg-new-t">
+    <div class="kl-dialog__head"><h2 class="kl-dialog__title" id="dlg-new-t">Neue Regel</h2><button class="kl-round" type="button" data-kl-close aria-label="Schließen"><svg class="kl-i"><use href="#kl-i-close"/></svg></button></div>
+    <form class="kl-dialog__body kl-form kl-form--2" method="dialog" id="f-new">
+      <label class="kl-field kl-full"><span class="kl-field__label">Titel<span class="kl-req">*</span></span><input class="kl-input" required></label>
+      <label class="kl-field"><span class="kl-field__label">Bereich<span class="kl-req">*</span></span><span class="kl-select"><select required><option value="">Bitte wählen</option><option>Gemeinnützigkeit</option><option>Umsatzsteuer</option></select></span></label>
+      <label class="kl-field is-invalid"><span class="kl-field__label">Gültig bis</span><input class="kl-input" value="31.02.2027"><span class="kl-field__error"><svg class="kl-i"><use href="#kl-i-error"/></svg>Dieses Datum gibt es nicht.</span></label>
+      <label class="kl-field kl-full"><span class="kl-field__label">Beschreibung <span class="kl-opt">(optional)</span></span><textarea class="kl-textarea"></textarea><span class="kl-field__hint">Kurz und in eigenen Worten. Rechtsgrundlagen gehören ins eigene Feld.</span></label>
+    </form>
+    <div class="kl-dialog__foot"><span class="kl-meta">* Pflichtfeld</span><button class="kl-btn" type="button" data-kl-close>Abbrechen</button><button class="kl-btn kl-btn--primary" type="submit" form="f-new">Speichern</button></div>
+  </dialog>
+</div>
+<script>
+(function () {
+  var R = [
+    ['Zuwendungsbestätigungen für Sachspenden', 'Alle Gesellschaften', 'ok', 'Gültig', '14. Nov. 2026'],
+    ['Spendenquittung bei Aufwandsspenden', 'Caritasverband', 'ok', 'Gültig', '2. Okt. 2026'],
+    ['Zeitnahe Mittelverwendung von Spenden', 'Alle Gesellschaften', 'new', 'In Prüfung', '18. Aug. 2026'],
+    ['Spendenaktionen mit Gegenleistung (Basare)', 'Caritas Familien- und Jugendhilfe gGmbH', 'ok', 'Gültig', '30. Juni 2026'],
+    ['Sponsoring oder Spende: Abgrenzung', 'Caritasverband', 'new', 'In Prüfung', '12. März 2025'],
+    ['Spendenbescheinigung bis 300 Euro (vereinfacht)', 'Alle Gesellschaften', 'off', 'Abgelaufen', '1. Jan. 2021']];
+  document.querySelector('[data-rows]').innerHTML = R.map(function (r, i) {
+    return '<tr><td class="is-title"><a href="#" data-row="' + i + '">' + Klar.esc(r[0]) + '</a></td><td class="is-sub">' + Klar.esc(r[1]) + '</td><td><span class="kl-status kl-status--' + r[2] + '">' + r[3] + '</span></td><td class="is-date">' + r[4] + '</td><td class="is-min"><button class="kl-btn kl-btn--ghost kl-btn--sm kl-btn--icon" type="button" aria-label="Weitere Aktionen">' + Klar.icon('more') + '</button></td></tr>';
+  }).join('');
+  document.querySelector('[data-rows]').addEventListener('click', function (e) { var a = e.target.closest('[data-row]'); if (a) { e.preventDefault(); Klar.dialog.open('drw'); } });
+  Klar.init();
+})();
+</script>
+
+</body>
+</html>

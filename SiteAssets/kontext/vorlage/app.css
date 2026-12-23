@@ -1,0 +1,5 @@
+/* Nur Anordnung. Farben, Schrift, Abstände und Schatten kommen aus Klar. */
+.app-liste{margin-top:var(--space-5)}
+.app-liste .kl-list__title button{padding:0;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.app-liste .kl-list__title button:hover{text-decoration:underline;text-decoration-color:var(--red);text-underline-offset:4px}
+.app-mehr{margin-top:var(--space-5)}

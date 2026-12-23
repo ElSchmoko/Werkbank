@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vorlage Explorer – Karte mit Seitenleiste</title>
+<link rel="stylesheet" href="../klar.css">
+<style>html,body{margin:0;background:#fff}</style>
+<script src="../klar.js"></script>
+</head>
+<body>
+<div class="kl">
+  <div class="kl-page" style="padding-top:24px">
+  <div class="kl-explorer">
+    <aside class="kl-explorer__side">
+      <div class="kl-explorer__head">
+        <span class="kl-kicker">Caritas im Erzbistum Berlin</span>
+        <h1 class="kl-title kl-title--sm" style="font-size:40px;margin:10px 0 16px">Bistumsexplorer<span class="kl-dot">.</span></h1>
+        <label class="kl-search"><svg class="kl-i"><use href="#kl-i-search"/></svg><span class="kl-vh">Ort oder Angebot suchen</span><input type="search" placeholder="Ort, Angebot, Bezirk"><button class="kl-search__clear" type="button" aria-label="Suche leeren"><svg class="kl-i"><use href="#kl-i-close"/></svg></button></label>
+      </div>
+      <div class="kl-explorer__scroll">
+        <fieldset class="kl-fieldset">
+          <legend class="kl-kicker">Angebote</legend>
+          <label class="kl-check"><input type="checkbox" checked><span>Allgemeine Soziale Beratung <span class="kl-quiet">24</span></span></label>
+          <label class="kl-check"><input type="checkbox" checked><span>Wohnungslosenhilfe <span class="kl-quiet">18</span></span></label>
+          <label class="kl-check"><input type="checkbox"><span>Kinder, Jugend und Familie <span class="kl-quiet">41</span></span></label>
+          <label class="kl-check"><input type="checkbox"><span>Pflege und Gesundheit <span class="kl-quiet">37</span></span></label>
+          <label class="kl-check"><input type="checkbox"><span>Migration und Integration <span class="kl-quiet">15</span></span></label>
+          <button class="kl-link" type="button" style="justify-self:start;margin-top:4px">Alle 20 Kategorien</button>
+        </fieldset>
+        <div class="kl-sh kl-sh--hair" style="margin-top:28px;padding:16px 0 4px"><h2 class="kl-sh__title">42 Orte</h2></div>
+        <ul class="kl-list" style="border-top:0">
+          <li class="is-selected"><div><div class="kl-list__title">Caritas-Beratungszentrum Lichtenberg</div><div class="kl-list__meta">Allgemeine Soziale Beratung · Berlin-Lichtenberg</div></div></li>
+          <li><div><div class="kl-list__title">Notübernachtung Tiergarten</div><div class="kl-list__meta">Wohnungslosenhilfe · Berlin-Mitte</div></div></li>
+          <li><div><div class="kl-list__title">Beratungsstelle Frankfurt (Oder)</div><div class="kl-list__meta">Allgemeine Soziale Beratung · Brandenburg</div></div></li>
+          <li><div><div class="kl-list__title">Caritas Greifswald</div><div class="kl-list__meta">Allgemeine Soziale Beratung · Vorpommern</div></div></li>
+        </ul>
+      </div>
+    </aside>
+    <div class="kl-explorer__map" role="img" aria-label="Kartenfläche (Platzhalter)">
+      <svg viewBox="0 0 600 700" preserveAspectRatio="xMidYMid meet" class="kl-explorer__shape" aria-hidden="true">
+        <path d="M260 40l70 10 40 40 70-6 30 50-20 60 40 40-10 70 30 50-40 40 10 60-50 40 20 50-60 40-70-20-40 40-70-10-30-60-60-20 10-60-40-40 30-50-20-60 40-30 10-60 50-30 20-50z"/>
+        <path class="is-region" d="M300 330l40 8 22 30-12 36-40 14-36-18-6-38z"/>
+      </svg>
+      <span class="kl-pin" style="left:54%;top:52%"></span><span class="kl-pin" style="left:51%;top:49%"></span><span class="kl-pin" style="left:57%;top:48%"></span>
+      <span class="kl-pin" style="left:72%;top:58%"></span><span class="kl-pin" style="left:62%;top:20%"></span><span class="kl-pin is-active" style="left:56%;top:50%"></span>
+      <div class="kl-box kl-explorer__card">
+        <span class="kl-kicker">Allgemeine Soziale Beratung</span>
+        <h3 class="kl-h4" style="margin-top:6px">Caritas-Beratungszentrum Lichtenberg</h3>
+        <p class="kl-meta" style="margin-top:2px">Frankfurter Allee 200, 10365 Berlin</p>
+        <div class="kl-actions" style="margin-top:14px"><a class="kl-btn kl-btn--sm" href="#"><svg class="kl-i"><use href="#kl-i-map-pin"/></svg>Route</a><span class="kl-meta">030 666 33 0</span></div>
+      </div>
+      <div class="kl-explorer__ctrl" role="group" aria-label="Kartensteuerung">
+        <button class="kl-round" type="button" aria-label="Vergrößern"><svg class="kl-i"><use href="#kl-i-plus"/></svg></button>
+        <button class="kl-round" type="button" aria-label="Verkleinern"><svg class="kl-i"><use href="#kl-i-minus"/></svg></button>
+        <button class="kl-round" type="button" aria-label="Ganzes Erzbistum"><svg class="kl-i"><use href="#kl-i-map"/></svg></button>
+      </div>
+      <ul class="kl-legend kl-explorer__legend"><li><i style="background:var(--red);border-radius:50%"></i>Standort</li><li><i style="background:var(--seq-100)"></i>Ausgewählter Bezirk</li><li><i style="background:#fff;box-shadow:inset 0 0 0 1px var(--rule-2)"></i>Erzbistum</li></ul>
+    </div>
+  </div>
+  </div>
+  <style>
+  .kl-explorer{display:grid;grid-template-columns:minmax(300px,360px) minmax(0,1fr);height:740px;border-top:2px solid var(--rule-ink);border-bottom:1px solid var(--rule)}
+  .kl-explorer__side{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--rule)}
+  .kl-explorer__head{padding:20px 24px 20px 0;border-bottom:1px solid var(--rule)}
+  .kl-explorer__scroll{overflow:auto;padding:20px 24px 20px 0}
+  .kl-explorer .kl-list li.is-selected{box-shadow:inset 3px 0 0 var(--red);padding-left:12px;background:var(--tint)}
+  .kl-explorer__map{position:relative;background:#fbfbfa;overflow:hidden}
+  .kl-explorer__shape{position:absolute;inset:24px;width:calc(100% - 48px);height:calc(100% - 48px)}
+  .kl-explorer__shape path{fill:#fff;stroke:var(--rule-2);stroke-width:1.5;filter:drop-shadow(0 6px 18px rgba(0,0,0,.06))}
+  .kl-explorer__shape path.is-region{fill:var(--seq-100);stroke:var(--ink);filter:none}
+  .kl-pin{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--red);box-shadow:0 0 0 2px #fff}
+  .kl-pin.is-active{width:18px;height:18px;margin:-9px 0 0 -9px;background:var(--ink);box-shadow:0 0 0 3px #fff,0 0 0 4px var(--ink)}
+  .kl-explorer__card{position:absolute;left:calc(56% + 20px);top:calc(50% - 40px);width:290px;padding:18px;box-shadow:var(--shadow-pop)}
+  .kl-explorer__ctrl{position:absolute;right:16px;top:16px;display:grid;gap:6px}
+  .kl-explorer__legend{position:absolute;left:16px;bottom:16px;padding:8px 12px;background:rgba(255,255,255,.94);border:1px solid var(--rule);border-radius:var(--radius-control)}
+  @container kl (max-width:760px){.kl-explorer{grid-template-columns:1fr;height:auto}.kl-explorer__head,.kl-explorer__scroll{padding-right:0}.kl-explorer__map{height:480px}.kl-explorer__card{left:16px;right:68px;top:16px;width:auto}.kl-explorer__legend{right:16px}}
+  </style>
+</div>
+
+</body>
+</html>
