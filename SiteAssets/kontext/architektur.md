@@ -59,7 +59,7 @@ Die Oberfläche kennt nur die Schnittstelle `alle()`, `neu(x)`, `aendern(id, x, 
 - Keine Bibliothek, wenn 30 eigene Zeilen reichen. Braucht es eine, liegt sie als Datei bei uns, mit Version und Lizenz.
 - Lange Listen ab etwa 200 Zeilen seitenweise oder mit „Mehr anzeigen“.
 
-## Geprüft, wenn
+## Vor der Übergabe prüfen
 
 - [ ] Läuft im Demo-Modus ohne Netz und ohne Fehler in der Konsole.
 - [ ] Oberfläche und Speicher sind getrennt, `sharepoint` braucht keine Änderung an der Oberfläche.

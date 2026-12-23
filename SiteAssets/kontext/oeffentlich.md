@@ -8,7 +8,7 @@
 - Seitentitel, Beschreibung und Vorschaubild sind gesetzt. Vorschauen und Tests tragen `noindex`.
 - Lädt am Handy in unter drei Sekunden.
 
-## Geprüft, wenn
+## Vor der Übergabe prüfen
 
 - [ ] Ein Blick in das Netzwerkprotokoll zeigt nur eigene Adressen.
 - [ ] Der Datenauszug enthält kein internes Feld.

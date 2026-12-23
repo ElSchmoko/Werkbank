@@ -77,7 +77,7 @@ Deutsch, Sie-Form, so kurz wie möglich. Beschriftungen sind Hauptwörter, Knöp
 
 Verläufe, runde Etiketten, bunte Seitenstreifen, zweite Schrift, dunkler Hintergrund, Karten in Karten, zwei rote Knöpfe nebeneinander, Tortendiagramme, Hilfetexte unter offensichtlichen Feldern, Statistik über der eigentlichen Arbeit, erfundene Kennzahlen.
 
-## Geprüft, wenn
+## Vor der Übergabe prüfen
 
 - [ ] Beim Zusammenkneifen der Augen fällt genau eine Sache auf.
 - [ ] Laden, leer, Fehler und lange Texte sind gestaltet.

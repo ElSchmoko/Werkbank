@@ -59,7 +59,7 @@
     }
     h += '<div data-region="list">' + this.list() + '</div>';
     h += '<section class="wb-idee kl-tray" id="wb-idee"><form data-form novalidate><div class="wb-idee__zeile"><label class="wb-idee__frage" for="wb-idee-t">Was kostet dich unnötig Zeit?</label>' +
-      '<div class="kl-field"><textarea class="kl-textarea" id="wb-idee-t" name="beschreibung" rows="1" required placeholder="Dienstwagen buchen, zum Beispiel"></textarea><span class="kl-field__error" hidden>' + I('error') + 'Ein Satz genügt.</span></div>' +
+      '<div class="kl-field"><textarea class="kl-textarea" id="wb-idee-t" name="beschreibung" rows="1" required placeholder="zum Beispiel: Dienstwagen buchen"></textarea><span class="kl-field__error" hidden>' + I('error') + 'Ein Satz genügt.</span></div>' +
       '<button class="kl-btn kl-btn--primary wb-lg" type="submit">Einreichen</button></div>' +
       '<div class="wb-idee__mehr"><label class="kl-field"><span class="kl-field__label">Dein Bereich <span class="kl-opt">(optional)</span></span><input class="kl-input" name="bereich" maxlength="200"></label>' +
       '<p class="kl-small">' + (this.user.name ? 'Wir melden uns bei dir: ' + esc([this.user.name, this.user.email].filter(Boolean).join(' · ')) : 'Wir melden uns bei dir.') + '</p></div></form></section>';

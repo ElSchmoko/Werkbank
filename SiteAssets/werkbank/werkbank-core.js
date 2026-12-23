@@ -232,7 +232,7 @@
       from: function (i) { return {id: i.Id, etag: i.__metadata ? i.__metadata.etag : i.etag, titel: i.Title || '', phase: i.WbPhase || 'ideen', kurz: i.WbKurz || '', verantwortlich: i.WbVerantwortlich || '', daten: parseJson(i.WbDaten, {}), version: i.WbVersion || '', archiv: !!i.WbArchiv, sort: i.WbSort || 0, ideeId: i.WbIdeeId || null, portalId: i.WbPortalId || null, erstellt: i.Created, geaendert: i.Modified, autor: author(i)}; },
       to: function (p) {
         var json = JSON.stringify(p.daten || {});
-        if (json.length > 60000) throw WbError('gross', 'Die Projektdaten sind zu lang. Kürz lange Texte.', json.length + ' Zeichen');
+        if (json.length > 60000) throw WbError('gross', 'Die Projektdaten sind zu lang. Bitte kürz lange Texte.', json.length + ' Zeichen');
         return {Title: U.trunc(p.titel, 255), WbPhase: p.phase, WbKurz: p.kurz || '', WbVerantwortlich: U.trunc(p.verantwortlich || '', 255), WbDaten: json, WbVersion: U.trunc(p.version || '', 255), WbArchiv: !!p.archiv, WbSort: p.sort || 0, WbIdeeId: p.ideeId || null, WbPortalId: p.portalId || null};
       }},
     entscheidungen: {
@@ -469,7 +469,7 @@
       if (a && a.vorschlaege) P.vorschlaege(p).forEach(function (x) { out.push({k: x.titel, p: x.fertig ? 'Fertig, wenn ' + x.fertig : x.titel, von: 'KI'}); });
       if (a && a.vorschlaege && !val(d, 'bauen.stand')) auf([M.ersteVersion]);
       if (a && a.notizen) (d['projekt.notizen'] || []).slice(0, 3).forEach(function (n) { out.push({k: n.t, p: M.lang(n.t, [ph.dazu]), von: 'Notiz'}); });
-      P.arten(p).forEach(function (x) { if (x.kurz) out.push(x.start ? {k: x.kurz, p: x.regel, start: x.start} : {k: x.kurz, p: x.wahl[0][1], art: x.satz, was: x.wahl[0][0]}); });
+      P.arten(p).forEach(function (x) { if (x.kurz) out.push(x.start ? {k: x.kurz, p: x.hinweis, start: x.start} : {k: x.kurz, p: x.hinweis, art: x.satz, was: x.wahl[0][0]}); });
       /* Eigene Vorschläge reichen; die allgemeinen kommen nur, wenn es sonst nichts gibt */
       if (a && !a.kurz && !out.some(function (o) { return o.von; })) auf(a.wahl); return out.slice(0, 6);
     }
@@ -503,7 +503,7 @@
     function teil(k, titel) { sek = k; neu('auto', '\n## ' + titel, {kopf: true}); }
     function lang(k) { return P.lang(k, w[k], p, w); }
     function schritte(l) { l.filter(Boolean).forEach(function (t, i) { neu('auto', (i + 1) + '. ' + t); }); }
-    var pruef = 'Prüf das Ergebnis gegen „Fertig ist es, wenn“ und berichte in wenigen Zeilen: geprüft, behoben, offen.';
+    var pruef = 'Geh die Prüfliste unten durch und berichte in wenigen Zeilen: geprüft, behoben, offen.';
 
     sek = 'kopf'; neu('auto', '# ' + p.titel + ' · ' + (ab ? ph.label : 'Plan und Prototyp') + (p.version ? ' · v' + p.version : ''), {kopf: true});
     neu('auto', ab ? 'Wir entwickeln ein Werkzeug der Caritas Berlin weiter.' + (anhang ? '' : ' Alles Nötige steht hier.') : 'Entwickle mit mir ein Werkzeug für die Caritas Berlin: Deine Antwort auf diese Nachricht enthält beides, einen kurzen Plan und einen lauffähigen Prototyp. ' + (anhang ? '' : 'Alles Nötige steht hier.'));
@@ -513,8 +513,8 @@
       teil('aufgabe', 'Aufgabe');
       neu('was', w.was && 'Was: ' + punkt(lang('was'))); neu('wer', w.wer && 'Für wen: ' + punkt(lang('wer'))); neu('leute', w.leute && 'Nutzung: rund ' + w.leute + '.');
       neu('ablauf', w.ablauf && 'Ablauf: ' + punkt(lang('ablauf'))); neu('womit', w.womit && 'Daten: ' + punkt(lang('womit'))); neu('zuerst', w.zuerst && 'Startseite: ' + punkt(lang('zuerst')));
-      neu('stunden', w.stunden && 'Aufwand heute: ' + w.stunden + ' pro Woche. Das soll deutlich weniger werden.');
-      neu('klappt', w.klappt && 'Ziel: ' + punkt(lang('klappt'))); neu('ohne', w.ohne && 'Vorerst ohne: ' + punkt(lang('ohne'))); if (w.dazu.length) neu('dazu', 'Außerdem: ' + w.dazu.map(function (x) { return punkt(x.p); }).join(' '));
+      neu('stunden', w.stunden && 'Aufwand bisher: ' + w.stunden + ' pro Woche. Das soll deutlich weniger werden.');
+      neu('klappt', w.klappt && 'Ziel: ' + punkt(lang('klappt'))); neu('ohne', w.ohne && 'Noch nicht dabei: ' + punkt(lang('ohne'))); if (w.dazu.length) neu('dazu', 'Außerdem: ' + w.dazu.map(function (x) { return punkt(x.p); }).join(' '));
       var f = ['wer', 'ablauf', 'womit', 'zuerst'].filter(function (k) { return !w[k]; }); if (f.length && w.was) neu('auto', 'Noch offen, entscheide selbst und nenn es im Plan: ' + f.map(function (k) { return {wer: 'für wen', ablauf: 'Ablauf', womit: 'Daten', zuerst: 'Startseite'}[k]; }).join(', ') + '.');
       teil('vorgehen', 'Vorgehen');
       neu('auto', 'Mach alle Schritte in einer Antwort. Warte nicht auf eine Freigabe und stell keine Rückfragen: Was offen ist, entscheidest du und nennst es als Annahme.');
@@ -527,7 +527,7 @@
       teil('aufgabe', 'Heute');
       if (ph.key === 'erproben') dazu();
       neu('was', 'Heute ' + (w.art || 'machen wir') + ': ' + (w.was ? punkt(lang('was')) : 'Frag mich, was genau.')); if (a) neu('art', a.regel);
-      neu('klappt', w.klappt && 'Fertig ist es, wenn ' + punkt(lang('klappt'))); if (ph.key !== 'erproben') dazu();
+      neu('klappt', w.klappt && 'Fertig sind wir, wenn ' + punkt(lang('klappt'))); if (ph.key !== 'erproben') dazu();
       teil('stand', 'Stand');
       if (repo && d['projekt.datei']) neu('auto', 'Beschreibung, Aufbau und Entscheidungen: PROJEKT.md in ' + repo);
       else { var sb = P.steckbrief(d); neu('auto', sb && sb + (repo ? '\nLeg daraus PROJEKT.md in ' + repo + ' an.' : '')); var en = (ctx.entscheidungen || []).slice().sort(function (x, y) { return new Date(y.erstellt) - new Date(x.erstellt); }).slice(0, 5).map(function (e) { return e.titel; }).join(' · '); neu('auto', en && 'Entschieden: ' + en); }
@@ -553,7 +553,7 @@
     }
     if (dateien.length && !anhang) neu('auto', '### Zum Nachlesen\nNur falls du Links öffnen kannst, nötig ist es nicht:\n' + dateien.map(function (x) { return '- ' + url + 'kontext/' + x.b.datei; }).join('\n') + (hat('design') ? '\n- ' + url + 'klar/2.0/doku/komponenten.md' : ''), {bst: 'links', name: 'Zum Nachlesen'});
     var fe = ko.filter(function (x) { return x.b.fertig; });
-    if (fe.length) { teil('fertig', 'Fertig ist es, wenn'); neu('auto', fe.map(function (x) { return '- ' + x.b.name + ': ' + x.b.fertig; }).join('\n')); }
+    if (fe.length) { teil('fertig', 'Prüfliste'); neu('auto', fe.map(function (x) { return '- ' + x.b.name + ': ' + x.b.fertig; }).join('\n')); }
     teil('schluss', 'Zum Schluss'); neu('auto', 'Nicht jetzt, erst wenn ich „Feierabend“ schreibe: Dann antworte nur mit diesem Block.\n' + M.abschluss.replace('PROJEKT', p.titel.replace(/["\\]/g, '')));
     if (start) { teil('start', 'Startdatei'); neu('auto', '```html\n' + P.MARKE + '\n```'); }
     if (!ab) { teil('jetzt', 'Jetzt'); neu('auto', 'Schreib den Plan und gleich danach den vollständigen Prototyp. Beides in dieser Antwort.'); }
@@ -587,13 +587,13 @@
   };
   H.parseJson = function (s) {
     try { return JSON.parse(s); } catch (e1) {
-      try { return JSON.parse(s.replace(/,\s*([}\]])/g, '$1')); } catch (e2) { throw WbError('json', 'Der Block ist beim Kopieren kaputtgegangen.', e2.message); }
+      try { return JSON.parse(s.replace(/,\s*([}\]])/g, '$1')); } catch (e2) { throw WbError('json', 'Die Antwort wurde nicht vollständig kopiert.', e2.message); }
     }
   };
   /* Ergebnis: {stand, version, naechstes, decisions, erledigt:[{gate,key,label}], felder:[{key,label,neu}], warnings, raw} */
   H.read = function (raw, p) {
     var src = H.extract(raw);
-    if (!src.trim()) throw WbError('leer', 'Darin ist kein Ergebnis für die Werkbank.', 'Erwartet: ```werkbank … ```');
+    if (!src.trim()) throw WbError('leer', 'Das ist kein Ergebnis für die Werkbank.', 'Erwartet: ```werkbank … ```');
     var j = H.parseJson(src), d = p.daten || {}, out = {decisions: [], erledigt: [], felder: [], warnings: [], raw: src.trim()};
     out.stand = String(j.stand || j.zusammenfassung || '').trim();
     out.version = String(j.version || '').trim().replace(/^v/i, '');

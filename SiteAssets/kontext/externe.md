@@ -9,7 +9,7 @@ Menschen ohne Caritas-Konto kommen nicht in unser SharePoint. Externe Freigaben 
 - Schutz vor Missbrauch: Begrenzung je Zeitraum, verstecktes Prüffeld, keine Auskunft darüber, ob eine Adresse bekannt ist.
 - Einfache Sprache, ohne Anmeldung verständlich, am eigenen Handy.
 
-## Geprüft, wenn
+## Vor der Übergabe prüfen
 
 - [ ] Der Weg ist mit der IT vereinbart und aufgeschrieben.
 - [ ] Von außen ist keine fremde Angabe zu sehen.

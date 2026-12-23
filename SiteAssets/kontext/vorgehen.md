@@ -35,7 +35,7 @@
 
 ## Prüfen
 
-Jeden Ablauf einmal durchspielen, dazu: leere Liste, sehr lange Texte, doppelte Einträge, 360 px Breite, nur Tastatur, keine Verbindung. Dann die Punkte „Geprüft, wenn“ aus jeder genannten Datei. Ergebnis als kurze Liste: geprüft, behoben, offen.
+Jeden Ablauf einmal durchspielen, dazu: leere Liste, sehr lange Texte, doppelte Einträge, 360 px Breite, nur Tastatur, keine Verbindung. Dann die Punkte „Vor der Übergabe prüfen“ aus jeder genannten Datei. Ergebnis als kurze Liste: geprüft, behoben, offen.
 
 ## Gedächtnis: PROJEKT.md
 

@@ -27,7 +27,7 @@
     function voll(k) { return M.luecken[k].viele ? w[k].length : w[k]; }
     WB.prompt.satz(p).forEach(function (teile) {
       var da = teile.filter(function (t) { if (voll(t[1]) || o.auf === t[1]) return true; if (M.luecken[t[1]].plus) leer.push(t[1]); return false; }); if (!da.length) return;
-      h += '<span class="wb-s">' + da.map(function (t, i) { return esc(i || t === teile[0] ? t[0] : t[0].replace(/^, rund /, 'Das nutzen rund ')) + wort(t[1], w, o) + esc(t[2] || ''); }).join('') + '.</span> ';
+      h += '<span class="wb-s">' + da.map(function (t, i) { return esc(i || t === teile[0] ? t[0] : t[0].replace(/^, rund /, 'Die App nutzen rund ')) + wort(t[1], w, o) + esc(t[2] || ''); }).join('') + '.</span> ';
       da.forEach(function (t) { if (M.luecken[t[1]].viele) leer.push(t[1]); });
     });
     leer = leer.filter(function (k) { return k !== o.auf; });
@@ -59,7 +59,7 @@
   function kontext(f) {
     var g = M.luecken.kontext;
     return '<div class="wb-frag wb-frag--kontext" data-frage="kontext">' + (f.echo ? '<p class="wb-echo">' + I('check') + '<span>' + esc(f.echo) + '</span></p>' : '') + '<h2 id="wb-frage-t">' + esc(g.frage) + '</h2><p class="wb-hilfe">' + esc(g.hilfe) + '</p>' + bausteine(f.liste, f) +
-      '<section class="wb-gruppe"><h3>Eigene Vorgaben</h3>' + (f.eigene.length ? '<ul class="wb-eigene">' + f.eigene.map(function (t, i) { return '<li><span>' + esc(t.k) + '</span><button type="button" data-weg="achte" data-i="' + i + '" aria-label="' + esc(t.k) + ' entfernen">' + I('close') + '</button></li>'; }).join('') + '</ul>' : '') +
+      '<section class="wb-gruppe"><h3>Noch etwas?</h3>' + (f.eigene.length ? '<ul class="wb-eigene">' + f.eigene.map(function (t, i) { return '<li><span>' + esc(t.k) + '</span><button type="button" data-weg="achte" data-i="' + i + '" aria-label="' + esc(t.k) + ' entfernen">' + I('close') + '</button></li>'; }).join('') + '</ul>' : '') +
       '<form class="wb-chat" data-chat><textarea data-schreib rows="1" aria-label="Eigene Vorgabe" placeholder="' + esc(g.bsp) + '">' + esc(f.text || '') + '</textarea><button type="submit" aria-label="Hinzufügen" title="Hinzufügen">' + I('send') + '</button></form></section>' +
       '<div class="wb-frag__fuss">' + (f.zurueck ? '<button class="kl-link" type="button" data-zurueck>Zurück</button>' : '<span></span>') + '<button class="kl-btn" type="button" data-weiter>Fertig</button></div></div>';
   }

@@ -10,7 +10,7 @@ KI darf helfen, aber nichts darf an ihr hängen.
 - **Gemessen.** 30 echte, geprüfte Fälle als Vergleich. Trefferquote und typische Fehler festhalten, bevor sie jemand benutzt.
 - **Verbrauch begrenzt**, siehe [kosten.md](kosten.md).
 
-## Geprüft, wenn
+## Vor der Übergabe prüfen
 
 - [ ] Mit ausgeschalteter KI läuft alles.
 - [ ] Unsichere Fälle landen bei einem Menschen.
