@@ -10,8 +10,7 @@
       var r = MAP[key].to(model); r.Id = ++seq; r.Created = created || ago(30); r.Modified = modified || r.Created;
       r.AuthorName = authorId === 1 ? 'Demo-Nutzer*in' : 'Jana Becker'; r.AuthorId = authorId || 2; r.etag = '"1"'; return r;
     }
-    var db = {v: 7, seq: 0, projekte: [], entscheidungen: [], sessions: [], bausteine: [], ideen: [], portfolio: []};
-    M.bausteine.forEach(function (b) { db.bausteine.push(row('bausteine', WB.setup.defaultBaustein(b.key), ago(60))); });
+    var db = {v: 8, seq: 0, projekte: [], entscheidungen: [], sessions: [], bausteine: [], ideen: [], portfolio: []};
 
     /* Bilder: Karte, Mediathek, Postfach und Trainings zeigen die echten Apps, Presseschau und Medienresonanz die Klar-Vorlagen, der Dienstplan ist gezeichnet. */
     var ALLE = {webpart: true, mobil: true, zustaende: true, git: true, vieraugen: true, betrieb: true, oeffentlich: true};
@@ -29,14 +28,14 @@
         'gate.pilot': {demo: true, rechte: true, bestand: true, kosten: true, ki: true}, 'gate.live': ALLE, 'einsatz.betreut': 'Jana Becker', 'einsatz.review': ago(-34).slice(0, 10),
         'portal.sichtbar': true, 'portal.text': 'Wer wie oft über uns berichtet.'}},
       {titel: 'Diversity-Trainings', phase: 'einsatz', version: '1.0', kurz: 'Termine finden und sich anmelden.', verantwortlich: 'Mo Okafor', age: 90, mod: 9, daten: {
-        'klaeren.typ': 'anmeldung', 'klaeren.leute': '120 Leute', 'klaeren.stunden': '8 Stunden',
+        'klaeren.typ': 'anmeldung', 'klaeren.leute': '120 Menschen', 'klaeren.stunden': '8 Stunden',
         'klaeren.fertig': 'niemand mehr per Mail nach freien Plätzen fragt', 'bauen.stand': 'Anmeldung, Warteliste und Teilnehmerliste laufen.', 'projekt.notizen': [{t: 'Warteliste rückt nicht automatisch nach'}],
         'klaeren.problem': 'läuft alles per Mail', 'klaeren.fuerwen': 'Mitarbeitende und Führungskräfte', 'klaeren.bedarfe': 'eine Anmeldung', 'klaeren.besonderheiten': ['personendaten', 'aussen'], 'projekt.bild': 'demo/t-div.jpg',
         'gate.pilot': {demo: true, rechte: true, kdg: true, aussen: true}, 'gate.live': ALLE,
         'einsatz.betreut': 'Mo Okafor', 'einsatz.review': ago(2).slice(0, 10),
         'portal.sichtbar': true, 'portal.text': 'Termine finden und sich anmelden.'}},
       {titel: 'Info-Postfach', phase: 'bauen', version: '0.4', kurz: 'Anfragen an info@ sortieren und schneller beantworten.', verantwortlich: 'Mo Okafor', age: 40, mod: 0, daten: {
-        'klaeren.typ': 'automatisierung', 'klaeren.leute': '4 Leute', 'klaeren.stunden': '10 Stunden',
+        'klaeren.typ': 'automatisierung', 'klaeren.leute': '4 Menschen', 'klaeren.stunden': '10 Stunden',
         'klaeren.fertig': '50 Mails in zehn Minuten sortiert sind', 'klaeren.nicht': 'Antworten, die KI selbst schreibt', 'projekt.datei': true,
         'bauen.weiter': [{titel: 'die Weiterleitung an Dienststellen', fertig: 'eine Mail in zwei Klicks bei der richtigen Stelle liegt'}, {titel: 'Standardantworten zum Bearbeiten', fertig: 'das Team Texte in der Verwaltung selbst ändert'}, {titel: 'die Ansicht „Meine Tickets“', fertig: 'jede Person nur ihre offenen Tickets sieht'}],
         'projekt.notizen': [{t: 'Rechnungen rutschen manchmal in „Akut“'}],
@@ -48,7 +47,7 @@
         'gate.pilot': {demo: true, rechte: true, ki: true, kosten: true},
         'portal.sichtbar': true, 'portal.text': 'Anfragen an info@ schneller beantworten.'}},
       {titel: 'Bistumsexplorer', phase: 'erproben', version: '0.9', kurz: 'Alle Dienststellen auf einer Karte.', verantwortlich: 'Jana Becker', age: 70, mod: 2, daten: {
-        'klaeren.typ': 'karte', 'klaeren.leute': '300 Leute',
+        'klaeren.typ': 'karte', 'klaeren.leute': '300 Menschen',
         'klaeren.fertig': 'jede Dienststelle in drei Klicks gefunden ist', 'projekt.datei': true,
         'bauen.weiter': [{titel: 'den Import für Brandenburg und Vorpommern', fertig: 'alle Dienststellen auf der Karte sind'}, {titel: 'die Suche nach Angeboten', fertig: '„Schuldnerberatung“ die richtigen Orte zeigt'}],
         'projekt.notizen': [{t: '„Wo finde ich meine Dienststelle?“ – Suche übersehen'}, {t: 'Karte lädt am Handy langsam'}, {t: 'Kolleg*innen wollen Öffnungszeiten'}],

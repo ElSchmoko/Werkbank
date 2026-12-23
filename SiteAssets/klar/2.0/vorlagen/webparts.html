@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vorlage Intranet-Webparts – schmale Spalten</title>
+<link rel="stylesheet" href="../klar.css">
+<style>html,body{margin:0;background:#fff}</style>
+<script src="../klar.js"></script>
+</head>
+<body>
+<div class="sp-page">
+  <div class="kl">
+    <div class="kl-wp__head"><h2 class="kl-wp__title">Presseschau</h2><a class="kl-more" href="#">Alle 38 Berichte →</a></div>
+    <div class="kl-cols kl-cols--7-5">
+      <a class="kl-story kl-article" href="#">
+        <span class="kl-media"><img src="../../../werkbank/demo/t-med.jpg" alt=""></span>
+        <div class="kl-kickrow"><span class="kl-toptag">Top-Meldung</span><span class="kl-meta"><b>Der Tagesspiegel</b> · Heute, 06:40</span></div>
+        <h3 class="kl-h3">Kältehilfe startet mit 140 zusätzlichen Schlafplätzen in den Winter</h3>
+      </a>
+      <ul class="kl-linklist" style="--cols:1">
+        <li><a class="kl-story" href="#" style="padding-top:0"><span class="kl-meta"><b>rbb24</b> · Gestern, 18:10</span><span class="kl-h4 kl-story__title">„Wir brauchen mehr Plätze für Frauen“</span></a></li>
+        <li><a class="kl-story" href="#"><span class="kl-meta"><b>katholisch.de</b> · Samstag, 09:00</span><span class="kl-h4 kl-story__title">Dank an 400 Freiwillige beim Ehrenamtsempfang</span></a></li>
+        <li><a class="kl-story" href="#"><span class="kl-meta"><b>Nordkurier</b> · 4. Dez.</span><span class="kl-h4 kl-story__title">Pflegeheime in Vorpommern suchen Auszubildende</span></a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="sp-side">
+    <div class="kl">
+      <div class="kl-wp__head"><h2 class="kl-wp__title">Frage der Woche</h2><span class="kl-meta">312 Stimmen</span></div>
+      <p class="kl-h4" style="margin-bottom:16px">Wie kommen Sie meistens zur Arbeit?</p>
+      <form class="kl-stack" style="--gap:10px" id="poll" hidden>
+        <label class="kl-radio"><input type="radio" name="p" value="0">Fahrrad</label>
+        <label class="kl-radio"><input type="radio" name="p" value="1">Bus und Bahn</label>
+        <label class="kl-radio"><input type="radio" name="p" value="2">Auto</label>
+        <label class="kl-radio"><input type="radio" name="p" value="3">Zu Fuß</label>
+        <div><button class="kl-btn kl-btn--ink" type="submit">Abstimmen</button></div>
+      </form>
+      <div id="poll-res"><div id="poll-bars"></div><p class="kl-meta" style="margin-top:12px">Ihre Antwort ist rot markiert.</p></div>
+    </div>
+    <div class="kl" style="margin-top:48px">
+      <div class="kl-wp__head"><h2 class="kl-wp__title">Termine</h2><a class="kl-more" href="#">Kalender →</a></div>
+      <ul class="kl-list" style="border-top:0">
+        <li><div class="kl-event"><div class="kl-date"><span class="kl-date__d" style="font-size:26px">12</span><span class="kl-date__m">Dez.</span></div><div><div class="kl-list__title">Adventsmarkt in der Geschäftsstelle</div><div class="kl-list__meta">14:00 Uhr · Residenzstraße 90</div></div></div></li>
+        <li><div class="kl-event"><div class="kl-date"><span class="kl-date__d" style="font-size:26px">16</span><span class="kl-date__m">Dez.</span></div><div><div class="kl-list__title">MS Teams für alle, die Teams nicht mögen</div><div class="kl-list__meta">10:00 Uhr · online</div></div></div></li>
+        <li><div class="kl-event"><div class="kl-date"><span class="kl-date__d" style="font-size:26px">13</span><span class="kl-date__m">Jan.</span></div><div><div class="kl-list__title">Diversity-Training, Tag 1</div><div class="kl-list__meta">09:00 Uhr · Seminarraum 1</div></div></div></li>
+      </ul>
+    </div>
+  </div>
+  <style>
+  /* stand-in for a SharePoint page section: 2/3 + 1/3 columns */
+  .sp-page{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:48px;max-width:1240px;margin:0 auto;padding:40px 32px;background:#fff}
+  @media (max-width:760px){.sp-page{grid-template-columns:1fr}}
+  </style>
+</div>
+<script>
+(function () {
+  function vote(v) {
+    document.getElementById('poll').hidden = true; document.getElementById('poll-res').hidden = false;
+    Klar.chart.bars(document.getElementById('poll-bars'), {sort: false, focus: +v, labelWidth: '42%', format: function (x) { return Klar.fmt.pct(x); },
+      data: [{label: 'Fahrrad', value: 31}, {label: 'Bus und Bahn', value: 44}, {label: 'Auto', value: 17}, {label: 'Zu Fuß', value: 8}]});
+  }
+  document.getElementById('poll').addEventListener('submit', function (e) { e.preventDefault(); var c = this.querySelector('input:checked'); if (c) vote(c.value); });
+  vote('1'); /* demo: results as if this person had voted "Bus und Bahn" */
+  Klar.init();
+})();
+</script>
+
+</body>
+</html>

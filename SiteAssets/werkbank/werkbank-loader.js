@@ -8,7 +8,7 @@
  */
 (function (W, D) {
   'use strict';
-  var V = '4.3.0';
+  var V = '4.4.0';
   var cfg = W.WERKBANK_CONFIG || {};
   var me = D.currentScript || [].slice.call(D.querySelectorAll('script[src*="werkbank-loader"]')).pop();
   var base = cfg.base || (me && me.src ? me.src.split('?')[0].replace(/[^/]*$/, '') : '');

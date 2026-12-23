@@ -1,38 +1,40 @@
 # Werkbank
 
-Board und Methode, um interne Apps in Sessions mit Claude zu bauen. Dazu eine Projekte-Seite fürs Intranet.
+Board und Methode, um interne Apps in Runden mit einem KI-Modell zu bauen. Dazu eine Projekte-Seite fürs Intranet.
 HTML, CSS und JavaScript ohne Build, Daten in SharePoint-Listen, Gestaltung in Klar 2.0.
 
 ## So funktioniert es
 
-Die Werkbank stellt eine Frage nach der anderen, beantwortet wird wie im Chat. Aus den Antworten wächst ein Satz und daraus ein Prompt, der sofort einen Prototyp zum Anklicken baut:
+Die Werkbank stellt eine Frage nach der anderen, beantwortet wird wie im Chat: was, für wen, Ablauf, Daten, Startseite, wie viele Menschen, wie viele Stunden pro Woche. Nur die erste Antwort ist nötig.
+Danach kommen die **Bausteine**: der Kontext, den ein KI-Modell braucht, um in unserer Qualität zu bauen. Design, Architektur und Vorgehen sind vorausgewählt. Datenschutz, IT-Sicherheit, Barrierefreiheit, Kosten und weitere kommen von selbst dazu, wenn die Antworten danach klingen, oder per Klick.
 
-1. Was willst du bauen?
-2. Wer arbeitet damit?
-3. Was macht man damit, von Anfang bis Ende?
-4. Welche Daten braucht es?
-5. Was sieht man zuerst?
-6. Wie viele Leute nutzen es?
-7. Wie viele Stunden pro Woche kostet es heute?
+Heraus kommt ein Prompt, der allein trägt und mit jedem Modell funktioniert:
 
-Unter dem Schreibfeld stehen Abkürzungen, passend zur Art der App (Anmeldungen, Datenbanken und Dashboards, Automatisierung …). Alles außer der ersten Frage lässt sich überspringen, dann entscheidet Claude. Rechts liest man mit, was Claude bekommt.
-Leute und Stunden sind der Vergleichswert: Im Einsatz fragt die Bilanz danach noch einmal und zeigt, wie viele Stunden gespart sind.
-Ab „Bauen“ ist der Satz vorausgefüllt: kopieren, in Claude bauen, am Ende „Feierabend“ schreiben, Antwort einfügen.
+1. Aufgabe
+2. Vorgehen: Dateien lesen, Plan schreiben, auf „Los“ warten, Prototyp bauen, prüfen
+3. Kontext: das Wichtigste je Baustein, dazu der Link zur Datei in [`SiteAssets/kontext`](SiteAssets/kontext)
+4. Prüfpunkte
+5. Der Block, mit dem das Ergebnis zurück in die Werkbank kommt
+
+Kann ein Modell keine Links öffnen, lädt „Kontext als Datei“ alles Gewählte in einer Markdown-Datei herunter.
+Menschen und Stunden sind der Vergleichswert: Im Einsatz fragt die Bilanz noch einmal danach und zeigt, wie viele Stunden gespart sind.
 
 | Schritt | Was passiert |
 |---|---|
 | Idee | Du erzählst, was du brauchst. |
-| Beschreiben | Du beantwortest ein paar Fragen und kopierst den Prompt. |
-| Bauen | Runde für Runde wächst die App, mit erfundenen Daten. |
-| Testen | Echte Leute probieren aus, du sammelst, was auffällt. |
+| Beschreiben | Du beantwortest ein paar kurze Fragen und kopierst den Prompt. |
+| Bauen | Die App wächst Runde für Runde, noch mit erfundenen Daten. |
+| Testen | Andere probieren die App aus, du sammelst, was auffällt. |
 | Im Einsatz | Kleinigkeiten beheben, ab und zu Bilanz ziehen. |
 
-Von selbst: Besonderheiten erkennen (Personendaten, Nachrichten, Handy …), mehrere Antworten aus einem Text lesen, Schritte weiterschalten, Ergebnis übernehmen (mit Rückgängig).
+Von selbst: Besonderheiten erkennen und die passenden Bausteine dazulegen, mehrere Antworten aus einem Text lesen, Schritte weiterschalten, Ergebnis übernehmen (mit Rückgängig).
 Nicht von selbst: Datenschutz, Freigaben und Kosten. Das bestätigt immer ein Mensch.
 
-Zwischenablage: Die Werkbank liest sie beim Klick auf „Ergebnis einfügen“. Ist das im Browser dauerhaft erlaubt, sieht sie auch beim Zurückkommen aus Claude nach, solange eine Runde läuft, und übernimmt nur ein Ergebnis, das zum offenen Projekt gehört.
+Zwischenablage: Die Werkbank liest sie beim Klick auf „Ergebnis einfügen“. Ist das im Browser dauerhaft erlaubt, sieht sie auch beim Zurückkommen aus dem Chat nach, solange eine Runde läuft, und übernimmt nur ein Ergebnis, das zum offenen Projekt gehört.
 
-**Umstieg von 3.0:** Regeln neu ins Claude-Projekt kopieren (*Regeln → Regeln kopieren*); wer sie schon in SharePoint hat, lädt dort je Regel den Standard. Projekte, die schon getestet werden, nach *Testen* ziehen. Listen und Spalten bleiben gleich.
+**Umstieg von 3.0:** Es braucht kein eigenes KI-Projekt mit Regeln mehr, der Prompt bringt alles mit. Den Ordner `kontext` mit hochladen. Projekte, die schon getestet werden, nach *Testen* ziehen. Listen und Spalten bleiben gleich.
+
+**Adresse der Kontext-Dateien:** *Bausteine → Verbindungen*. Voreingestellt ist GitHub, Zweig `entwurf-4.0`; nach dem Zusammenführen in `main` in `werkbank-core.js` (`kontext.basis`, `kontext.kit`) auf `main` umstellen.
 
 ## Ausprobieren
 
@@ -41,7 +43,7 @@ Zwischenablage: Die Werkbank liest sie beim Klick auf „Ergebnis einfügen“. 
 
 ## In SharePoint
 
-1. `sh paket.sh` baut `Werkbank-SharePoint.zip`. Die Ordner `werkbank` und `klar` nach *SiteAssets* hochladen.
+1. `sh paket.sh` baut `Werkbank-SharePoint.zip`. Die Ordner `werkbank`, `klar` und `kontext` nach *SiteAssets* hochladen.
 2. Im Code-Editor-Webpart einbinden: siehe *Verwaltung → Einbinden* in der App.
 3. *Verwaltung → Einrichtung → Alles einrichten*: legt Listen und Spalten an.
 
@@ -49,12 +51,13 @@ Zwischenablage: Die Werkbank liest sie beim Klick auf „Ergebnis einfügen“. 
 
 | Datei | Inhalt |
 |---|---|
-| `werkbank-methode.js` | Die Methode als Daten: Schritte, Arten von Apps, Fragen mit Vorschlägen, Besonderheiten, Prüffragen, Regeln. Neue Vorschläge kommen hier dazu. Wer die Methode ändert, ändert nur diese Datei. |
+| `werkbank-methode.js` | Die Methode als Daten: Schritte, Arten von Apps, Fragen mit Vorschlägen, Besonderheiten, Bausteine, Prüffragen. Neue Vorschläge kommen hier dazu. Wer die Methode ändert, ändert nur diese Datei. |
 | `werkbank-core.js` | Speicher (SharePoint und Demo), Prompt bauen, Abschluss lesen, Einrichtung |
 | `werkbank-app.js`, `werkbank-satz.js` | Oberfläche der Werkbank, Fragen und Satz |
 | `werkbank-projekte.js` | Intranet-Seite |
 | `werkbank-demo.js`, `demo/` | Beispieldaten und Beispielbilder, alles erfunden oder aus Prototypen |
-| `klar/2.0/` | Design-Kit Klar mit den Looks Karton, Klar und Papier |
+| `klar/2.0/` | Design-Kit Klar mit den Looks Karton, Klar und Papier, Beschreibung in `doku/`, fertige Seiten in `vorlagen/` |
+| `kontext/` | Eine Datei je Baustein und `vorlage/`, eine lauffähige Start-App |
 
 ## Prüfen
 

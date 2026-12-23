@@ -1,5 +1,5 @@
-/*! Werkbank – Methode 4.3
- * Die Methode als Daten. Fünf Schritte, eine Frage nach der anderen und der Satz, zu dem die Antworten werden. Dazu die Regeln fürs Claude-Projekt.
+/*! Werkbank – Methode 4.4
+ * Die Methode als Daten. Fünf Schritte, eine Frage nach der anderen und der Satz, zu dem die Antworten werden. Dazu die Bausteine: der Kontext, der in jeden Prompt kommt.
  * Wer die Methode ändert, ändert diese Datei.
  */
 (function (W) {
@@ -7,29 +7,29 @@
   var WB = W.WB = W.WB || {};
 
   WB.method = {
-    version: '4.3',
+    version: '4.4',
 
     /* Besonderheiten: kleine Bausteine, die die Werkbank meist selbst erkennt (muster).
        hilfe = Erklärung für Menschen, offen/klar = Satz im Prompt, je nachdem ob die Frage dazu (check) schon mit Ja beantwortet ist. */
     merkmale: [
       {key: 'personendaten', label: 'Personenbezogene Daten', kurz: 'Personendaten', satz: 'Datenschutz', icon: 'data-shield', check: 'kdg',
         muster: /klient|patient|bewohner|bewerb|anmeld|teilnehm|geburtsdat|kontaktdaten|telefonnummer|gesundheit|personalakte|personendaten|personenbezogen|ehrenamtliche|namen? (und|von|der)/i,
-        hilfe: 'Claude arbeitet mit erfundenen Daten, bis der Datenschutz geklärt ist.', offen: 'Personendaten, Datenschutz (KDG) noch offen: nur erfundene Daten', klar: 'Personendaten, Datenschutz (KDG) geklärt: im vereinbarten Rahmen bleiben'},
-      {key: 'aussen', label: 'Schickt Nachrichten raus', kurz: 'Nachrichten', satz: 'Nachrichten nach draußen', icon: 'send', check: 'aussen',
+        hilfe: 'Bis der Datenschutz geklärt ist, bleibt es bei erfundenen Daten.', offen: 'Noch nicht freigegeben: nur mit erfundenen Daten arbeiten', klar: 'Freigegeben: im vereinbarten Rahmen bleiben'},
+      {key: 'aussen', label: 'Verschickt Nachrichten', kurz: 'Nachrichten', satz: 'Nachrichten nach draußen', icon: 'send', check: 'aussen',
         muster: /(mail|sms|newsletter|brief|nachricht)[^.!?\n]{0,40}(schick|send|versend|antwort|bestätig|bekomm|erhalt)|(schick|send|versend|verschick|antwort|benachrichtig|bestätig)[^.!?\n]{0,40}(mail|sms|newsletter|brief|nachricht)|erinner(n|ung)[^.!?\n]{0,30}(mail|sms)/i,
-        hilfe: 'Es geht nichts wirklich raus, bis Texte und Absender freigegeben sind.', offen: 'Verschickt Nachrichten: noch nichts wirklich senden', klar: 'Verschickt Nachrichten: nur freigegebene Texte senden'},
-      {key: 'kosten', label: 'Kostet Geld', kurz: 'Kosten', satz: 'die Kosten', icon: 'euro', check: 'kosten', muster: /lizenz|kostenpflichtig|\babo\b|gebühr|premium/i,
-        hilfe: 'Claude plant nichts Kostenpflichtiges ein, bis die Kosten genehmigt sind.', offen: 'Kosten noch nicht genehmigt: nichts Kostenpflichtiges einplanen', klar: 'Kosten: im genehmigten Rahmen bleiben'},
+        hilfe: 'Verschickt wird erst, wenn Texte und Absender freigegeben sind.', offen: 'Noch nicht freigegeben: nichts wirklich senden, nur eine Vorschau zeigen', klar: 'Freigegeben: nur die freigegebenen Texte senden'},
+      {key: 'kosten', label: 'Verursacht Kosten', kurz: 'Kosten', satz: 'die Kosten', icon: 'euro', check: 'kosten', muster: /lizenz|kostenpflichtig|\babo\b|gebühr|premium/i,
+        hilfe: 'Bis zur Genehmigung wird nichts Kostenpflichtiges eingeplant.', offen: 'Noch nicht genehmigt: nichts Kostenpflichtiges einplanen', klar: 'Genehmigt: im vereinbarten Rahmen bleiben'},
       {key: 'ki', label: 'Nutzt KI', kurz: 'KI', satz: 'KI nur als Extra', icon: 'chip', check: 'ki', muster: /\bKI\b|\bAI\b|künstliche[rn]? intelligenz|chatgpt|copilot|ai builder/,
-        hilfe: 'Die App muss auch mit ausgeschalteter KI laufen.', offen: 'KI muss abschaltbar sein, die App läuft auch ohne', klar: 'KI muss abschaltbar sein, die App läuft auch ohne'},
-      {key: 'extern', label: 'Zugang für Leute außerhalb', kurz: 'Externe', satz: 'Zugang für Externe', icon: 'login', check: 'extern', muster: /extern|partner|angehörige|von (außen|zuhause|zu hause)|gesellschaften|tochter/i,
-        hilfe: 'Wie Leute von außen hineinkommen, klärt ihr mit der IT.', offen: 'Zugang von außen noch nicht geklärt', klar: 'Zugang von außen: nur auf dem geklärten Weg'},
-      {key: 'oeffentlich', label: 'Für alle im Netz sichtbar', kurz: 'Öffentlich', satz: 'Barrierefreiheit', icon: 'globe', check: 'oeffentlich', muster: /öffentlich(?!keitsarbeit)|internetseite|website|im netz/i,
-        hilfe: 'Muss für alle bedienbar sein, auch mit Vorleseprogramm.', offen: 'Öffentlich: barrierefrei nach WCAG 2.1 AA', klar: 'Öffentlich: barrierefrei nach WCAG 2.1 AA'},
+        hilfe: 'Die App läuft auch mit ausgeschalteter KI.', offen: '', klar: ''},
+      {key: 'extern', label: 'Zugang für Externe', kurz: 'Externe', satz: 'Zugang für Externe', icon: 'login', check: 'extern', muster: /extern|partner|angehörige|von (außen|zuhause|zu hause)|gesellschaften|tochter/i,
+        hilfe: 'Den Zugang von außen klärt ihr mit der IT.', offen: 'Zugang noch nicht geklärt: beide Seiten mit Demo-Daten bauen', klar: 'Zugang geklärt: nur den vereinbarten Weg nutzen'},
+      {key: 'oeffentlich', label: 'Öffentlich sichtbar', kurz: 'Öffentlich', satz: 'Barrierefreiheit', icon: 'globe', check: 'oeffentlich', muster: /öffentlich(?!keitsarbeit)|internetseite|website|im netz/i,
+        hilfe: 'Öffentliche Seiten sind barrierefrei und von der Kommunikation freigegeben.', offen: 'Freigabe der Kommunikation steht noch aus: nichts veröffentlichen', klar: 'Von der Kommunikation freigegeben: nur freigegebene Inhalte zeigen'},
       {key: 'bestand', label: 'Nutzt vorhandene Daten', kurz: 'Vorhandene Daten', satz: 'vorhandene Daten', icon: 'database', check: 'bestand', muster: /excel|bestehende|vorhandene|bisherige liste|sharepoint-liste|datenbank|word-dok/i,
-        hilfe: 'Claude liest eure Daten nur und verändert sie nie.', offen: 'Vorhandene Daten: nur lesen', klar: 'Vorhandene Daten: nur lesen'},
+        hilfe: 'Vorhandene Daten werden nur gelesen, nie verändert.', offen: '', klar: ''},
       {key: 'mobil', label: 'Vor allem am Handy', kurz: 'Handy', satz: 'das Handy', icon: 'smartphone', muster: /handy|smartphone|unterwegs|mobil|tablet/i,
-        hilfe: 'Claude gestaltet zuerst für den kleinen Bildschirm.', offen: 'Zuerst fürs Handy (360 px)', klar: 'Zuerst fürs Handy (360 px)'}
+        hilfe: 'Entworfen wird zuerst für den kleinen Bildschirm.', offen: '', klar: ''}
     ],
 
     /* Beschreibung: so heißen die Antworten im Prompt */
@@ -39,11 +39,11 @@
       {key: 'ablauf', kurz: 'ablauf', luecke: 'ablauf', label: 'Ablauf', frage: 'Was macht man damit?'},
       {key: 'womit', kurz: 'womit', luecke: 'womit', label: 'Daten', frage: 'Welche Daten braucht es?'},
       {key: 'zuerst', kurz: 'zuerst', luecke: 'zuerst', label: 'Zuerst sichtbar', frage: 'Was sieht man zuerst?'},
-      {key: 'leute', luecke: 'leute', label: 'Nutzung', frage: 'Wie viele Leute nutzen es?'},
+      {key: 'leute', luecke: 'leute', label: 'Nutzung', frage: 'Wie viele Menschen nutzen es?'},
       {key: 'stunden', luecke: 'stunden', label: 'Aufwand vorher pro Woche', frage: 'Wie viele Stunden kostet das heute pro Woche?'},
       {key: 'problem', kurz: 'heute', luecke: 'heute', label: 'Bisher', frage: 'Was stört bisher?'},
-      {key: 'fertig', kurz: 'fertig', luecke: 'klappt', label: 'Es klappt, wenn', frage: 'Woran merkst du, dass es klappt?'},
-      {key: 'nicht', kurz: 'nicht', luecke: 'ohne', label: 'Erst mal ohne', frage: 'Was lassen wir erst mal weg?'}
+      {key: 'fertig', kurz: 'fertig', luecke: 'klappt', label: 'Gelungen ist es, wenn', frage: 'Woran merkst du, dass es gelungen ist?'},
+      {key: 'nicht', kurz: 'nicht', luecke: 'ohne', label: 'Vorerst ohne', frage: 'Was kann warten?'}
     ],
 
     /* Was gebaut wird. muster erkennt es im geschriebenen Text; danach passen die Vorschläge zu den nächsten Fragen.
@@ -70,7 +70,7 @@
         womit: [['Anträge mit Status', 'Anträge (Titel, Beschreibung, gestellt von, Status, Entscheidung)'], ['Rückmeldungen', 'Rückmeldungen (Thema, Text, Bewertung, Datum)']],
         zuerst: [['das Formular', 'Das Formular selbst, höchstens fünf Felder auf einmal'], ['die eigenen Anträge', 'Meine Anträge mit Stand, darüber „Neuer Antrag“'], ['was zu prüfen ist', 'Offenes zum Prüfen, Ältestes zuerst']]},
       {key: 'plan', name: 'Dienste und Pläne', satz: 'einen Plan', lang: 'Ein Plan: wer macht wann was, Lücken sehen, tauschen', muster: /dienstplan|schicht|einsatzplan|vertretung|urlaub|plan/i,
-        ablauf: [['sich eintragen und tauschen', 'Eigene Schichten sehen, sich eintragen, einen Tausch anbieten und annehmen'], ['Lücken sehen und füllen', 'Unbesetztes sehen, passende Leute vorschlagen, einteilen']],
+        ablauf: [['sich eintragen und tauschen', 'Eigene Schichten sehen, sich eintragen, einen Tausch anbieten und annehmen'], ['Lücken sehen und füllen', 'Unbesetztes sehen, passende Personen vorschlagen, einteilen']],
         womit: [['Personen und Schichten', 'Personen (Name, Rolle) und Schichten (Datum, von, bis, Ort, besetzt mit)'], ['Aufgaben und Termine', 'Aufgaben (Titel, zuständig, fällig am, Status)']],
         zuerst: [['die Woche', 'Die laufende Woche, Lücken in Rot'], ['die eigenen Schichten', 'Meine nächsten Schichten, die nächste groß']]},
       {key: 'karte', name: 'Karten und Verzeichnisse', satz: 'eine Karte', lang: 'Eine Karte mit Verzeichnis: Orte suchen, filtern, Kontakt und Weg finden', muster: /karte|landkarte|standort|verzeichnis|adress/i,
@@ -86,31 +86,32 @@
         womit: [['eine Liste mit Einträgen', 'Einträge (Titel, Kategorie, Status, zuständig, Datum)'], ['Personen und Termine', 'Personen (Name, Rolle) und Termine (Datum, Ort, Thema)'], ['Dateien und Bilder', 'Dateien (Name, Vorschau, Schlagworte, Datum)']],
         zuerst: [['eine Übersicht', 'Eine ruhige Übersicht mit dem Wichtigsten zuerst'], ['das, was zu tun ist', 'Offenes zuerst, Erledigtes eingeklappt'], ['die Suche', 'Ein großes Suchfeld, darunter Vorschläge']]}
     ],
-    /* Eine Frage nach der anderen, in dieser Reihenfolge. Alles andere regeln Erkennung und Regeln. */
-    fragen: ['was', 'wer', 'ablauf', 'womit', 'zuerst', 'leute', 'stunden'],
+    /* Eine Frage nach der anderen, in dieser Reihenfolge. Zum Schluss die Bausteine. */
+    fragen: ['was', 'wer', 'ablauf', 'womit', 'zuerst', 'leute', 'stunden', 'kontext'],
 
     /* Der Satz, zu dem die Antworten werden: je Satz eine Liste aus [Text davor, Antwort]. Was noch leer ist, steht nicht da. */
     saetze: {
-      beschreiben: [[['Wir bauen ', 'was']], [['Gedacht ist das für ', 'wer'], [', etwa ', 'leute']], [['Damit kann man ', 'ablauf']], [['Dafür braucht es ', 'womit']], [['Zuerst sieht man ', 'zuerst']], [['Heute kostet das ', 'stunden', ' pro Woche']], [['Achte auf ', 'achte']], [['Es klappt, wenn ', 'klappt']], [['Erst mal ohne ', 'ohne']], [['Außerdem: ', 'dazu']]],
-      bauen: [[['Heute ', 'art'], [' ', 'was']], [['Es klappt, wenn ', 'klappt']], [['Achte auf ', 'achte']], [['Denk auch an ', 'dazu']]],
-      erproben: [[['Den Leuten fiel auf: ', 'dazu']], [['Heute ', 'art'], [' ', 'was']], [['Es klappt, wenn ', 'klappt']], [['Achte auf ', 'achte']]],
-      einsatz: [[['Heute ', 'art'], [' ', 'was']], [['Es klappt, wenn ', 'klappt']], [['Achte auf ', 'achte']], [['Denk auch an ', 'dazu']]]
+      beschreiben: [[['Wir bauen ', 'was']], [['Gedacht für ', 'wer'], [', rund ', 'leute']], [['Damit kann man ', 'ablauf']], [['Es geht um ', 'womit']], [['Zuerst sieht man ', 'zuerst']], [['Heute kostet das ', 'stunden', ' pro Woche']], [['Gelungen ist es, wenn ', 'klappt']], [['Vorerst ohne ', 'ohne']], [['Außerdem: ', 'dazu']]],
+      bauen: [[['Heute ', 'art'], [' ', 'was']], [['Fertig ist es, wenn ', 'klappt']], [['Nicht vergessen: ', 'dazu']]],
+      erproben: [[['Beim Testen fiel auf: ', 'dazu']], [['Heute ', 'art'], [' ', 'was']], [['Fertig ist es, wenn ', 'klappt']]],
+      einsatz: [[['Heute ', 'art'], [' ', 'was']], [['Fertig ist es, wenn ', 'klappt']], [['Nicht vergessen: ', 'dazu']]]
     },
-    /* Antworten. frage = was gefragt wird, bsp = Beispiel im Schreibfeld, plus = Knopf zum Ergänzen, wahl: [kurz im Satz, was Claude dazu liest]. Eigener Text geht wörtlich in den Prompt. */
+    /* Antworten. frage = was gefragt wird, bsp = Beispiel im Schreibfeld, plus = Knopf zum Ergänzen, kopf = Beschriftung in der Fragenleiste, wahl: [kurz im Satz, genau im Prompt]. Eigener Text geht wörtlich in den Prompt. */
     luecken: {
-      wer: {feld: 'fuerwen', frage: 'Wer arbeitet damit?', bsp: 'zum Beispiel: die Kolleginnen am Empfang', farbe: 'blau', wahl: [
+      wer: {feld: 'fuerwen', kopf: 'Für wen', frage: 'Wer arbeitet damit?', bsp: 'zum Beispiel: die Kolleginnen am Empfang', farbe: 'blau', wahl: [
         ['alle Mitarbeitenden', 'Alle Mitarbeitenden, auch ohne Technik-Erfahrung. Es muss sich von selbst erklären.'],
         ['mein Team', 'Ein kleines Team, das täglich damit arbeitet: kurze Wege, wenig Klicks.'],
         ['Führungskräfte', 'Führungskräfte mit wenig Zeit: das Wichtigste auf einen Blick.'],
         ['Ehrenamtliche', 'Ehrenamtliche, oft unterwegs, am eigenen Handy und ohne Caritas-Konto (extern).'],
-        ['Klient*innen', 'Klient*innen: einfache Sprache, große Schrift, ohne Anmeldung nutzbar.'],
+        ['Klient*innen', 'Klient*innen. Einfache Sprache, große Schrift, ohne Anmeldung nutzbar.'],
         ['eine Dienststelle', 'Eine einzelne Dienststelle. Später sollen andere sie übernehmen können.']]},
-      was: {feld: 'bedarfe', frage: 'Was willst du bauen?', bsp: 'zum Beispiel: eine Anmeldung für Ferienfreizeiten', frageAb: 'Was kommt als Nächstes?', bspAb: 'Schreib, was heute dran ist', farbe: 'rot'},
-      ablauf: {feld: 'ablauf', typ: true, frage: 'Was macht man damit, von Anfang bis Ende?', bsp: 'zum Beispiel: Termin aussuchen, anmelden, Bestätigung bekommen', farbe: 'rot'},
-      womit: {feld: 'womit', typ: true, frage: 'Welche Daten braucht es dafür?', bsp: 'zum Beispiel: Kurse, Daten und Namen', farbe: 'grau'},
-      zuerst: {feld: 'zuerst', typ: true, frage: 'Was sieht man zuerst?', bsp: 'zum Beispiel: die Kurse der nächsten vier Wochen', farbe: 'grau'},
-      leute: {feld: 'leute', zahl: ['Person', 'Leute'], frage: 'Wie viele Leute nutzen das?', hilfe: 'Ungefähr reicht. Später siehst du daran, ob es sich gelohnt hat.', bsp: 'Zahl', farbe: 'blau', wahl: [['5 Leute', ''], ['20 Leute', ''], ['100 Leute', ''], ['500 Leute', '']]},
-      stunden: {feld: 'stunden', zahl: ['Stunde', 'Stunden'], frage: 'Wie viele Stunden pro Woche kostet das heute?', hilfe: 'Alle zusammen, ungefähr. Damit vergleichen wir später.', bsp: 'Zahl', farbe: 'gruen', wahl: [['1 Stunde', ''], ['4 Stunden', ''], ['10 Stunden', ''], ['30 Stunden', '']]},
+      was: {feld: 'bedarfe', kopf: 'Was', frage: 'Was willst du bauen?', bsp: 'zum Beispiel: eine Anmeldung für Ferienfreizeiten', frageAb: 'Was kommt als Nächstes?', bspAb: 'zum Beispiel: eine Suche nach Namen', farbe: 'rot'},
+      ablauf: {feld: 'ablauf', kopf: 'Ablauf', typ: true, frage: 'Was soll man damit tun können?', bsp: 'zum Beispiel: Termin aussuchen, anmelden, Bestätigung bekommen', farbe: 'rot'},
+      womit: {feld: 'womit', kopf: 'Daten', typ: true, frage: 'Um welche Daten geht es?', bsp: 'zum Beispiel: Kurse, Daten und Namen', farbe: 'grau'},
+      zuerst: {feld: 'zuerst', kopf: 'Startseite', typ: true, frage: 'Was sieht man zuerst?', bsp: 'zum Beispiel: die Kurse der nächsten vier Wochen', farbe: 'grau'},
+      leute: {feld: 'leute', kopf: 'Menschen', zahl: ['Mensch', 'Menschen'], frage: 'Wie viele Menschen nutzen das?', hilfe: 'Ungefähr reicht.', bsp: 'Zahl', farbe: 'blau', wahl: [['5 Menschen', ''], ['20 Menschen', ''], ['100 Menschen', ''], ['500 Menschen', '']]},
+      stunden: {feld: 'stunden', kopf: 'Aufwand', zahl: ['Stunde', 'Stunden'], frage: 'Wie viele Stunden pro Woche kostet das heute?', hilfe: 'Von allen zusammen. Später siehst du, was die App spart.', bsp: 'Zahl', farbe: 'gruen', wahl: [['1 Stunde', ''], ['4 Stunden', ''], ['10 Stunden', ''], ['30 Stunden', '']]},
+      kontext: {kopf: 'Bausteine', frage: 'Was soll der Prompt mitbringen?', hilfe: 'Das Wichtigste ist schon gewählt. Jeder Baustein bringt klare Vorgaben und eine Datei zum Nachlesen mit.', bsp: 'Eigene Vorgabe, zum Beispiel: läuft nur im Intranet', farbe: 'gelb', viele: true},
       heute: {feld: 'problem', frage: 'Was stört bisher?', leer: 'was stört?', farbe: 'grau', wahl: [
         ['läuft alles per Mail', 'Alles läuft per E-Mail. Anfragen gehen unter, niemand sieht den Stand.'],
         ['pflegen wir Listen von Hand', 'Excel-Listen werden von Hand gepflegt: doppelte Arbeit, verschiedene Fassungen.'],
@@ -118,43 +119,42 @@
         ['geht es nur per Telefon', 'Es geht nur per Telefon und nur, wenn jemand erreichbar ist.'],
         ['hängt alles an einer Person', 'Alles hängt an einer Person. Fällt sie aus, steht es still.'],
         ['gibt es das noch gar nicht', 'Dafür gibt es bisher keine Lösung.']]},
-      klappt: {feld: 'fertig', plus: 'Ziel', frage: 'Woran merkst du, dass es klappt?', bsp: 'zum Beispiel: niemand mehr anrufen muss', farbe: 'gruen', wahl: [
+      klappt: {feld: 'fertig', plus: 'Ziel', frage: 'Woran merkst du, dass es gelungen ist?', bsp: 'zum Beispiel: niemand mehr anrufen muss', farbe: 'gruen', wahl: [
         ['es schnell geht', 'das Wichtigste in unter einer Minute erledigt ist'],
         ['alle allein klarkommen', 'eine neue Person ohne Anleitung ans Ziel kommt'],
         ['niemand mehr nachfragt', 'eine Woche lang keine Rückfrage dazu kommt'],
         ['nichts doppelt gepflegt wird', 'jede Angabe nur an einer Stelle eingetragen wird'],
         ['es am Handy läuft', 'sich alles mit dem Daumen bei 360 px Breite bedienen lässt'],
         ['nichts verloren geht', 'jeder Eintrag auch nach Neuladen und bei Verbindungsabbruch noch da ist']]},
-      achte: {plus: 'Besonderheit', frage: 'Worauf soll Claude achten?', bsp: 'zum Beispiel: läuft nur im Intranet', farbe: 'gelb', viele: true, frei: true},
-      ohne: {feld: 'nicht', plus: 'Weglassen', frage: 'Was lassen wir erst mal weg?', bsp: 'zum Beispiel: die Abrechnung', farbe: 'grau', frei: true, wahl: [
+      achte: {farbe: 'gelb', viele: true},
+      ohne: {feld: 'nicht', plus: 'Kann warten', frage: 'Was kann warten?', bsp: 'zum Beispiel: die Abrechnung', farbe: 'grau', frei: true, wahl: [
         ['Statistik', 'Auswertungen und Statistik'], ['automatische Mails', 'automatische E-Mails und Erinnerungen'],
         ['Sonderfälle', 'seltene Sonderfälle; nur der übliche Ablauf zählt'], ['KI', 'Funktionen mit KI']]},
-      dazu: {plus: 'Notiz', frage: 'Was soll Claude noch wissen?', frageTest: 'Was ist den Leuten aufgefallen?', bsp: 'Schreib es auf, wie es kommt', farbe: 'grau', frei: true, viele: true},
+      dazu: {plus: 'Notiz', frage: 'Was ist noch wichtig?', frageTest: 'Was ist beim Testen aufgefallen?', bsp: 'Einfach aufschreiben, wie es kommt', farbe: 'grau', frei: true, viele: true},
       art: {frage: 'Was machen wir heute?', nurWahl: true, farbe: 'rot'}
     },
 
-    /* Jeder Schritt. arten = was man heute tun kann: [im Satz], regel = was Claude dazu liest, klappt = Vorschlag fürs Ziel, wahl = Vorschläge für die Lücke „was“.
+    /* Jeder Schritt. arten = was man heute tun kann: [im Satz], regel = was dazu im Prompt steht, klappt = Vorschlag fürs Ziel, wahl = Vorschläge für die Lücke „was“.
        kurz = Abkürzung unter dem Schreibfeld, start = legt nur den Anfang ins Schreibfeld. */
     phases: [
       {key: 'idee', label: 'Idee', kurz: 'Du sagst, was du brauchst.', satz: 'beschreiben',
         fields: [{key: 'idee', label: 'Idee', type: 'textarea'}, {key: 'kontakt', label: 'Idee von', type: 'text'}]},
-      {key: 'klaeren', label: 'Beschreiben', kurz: 'Ein paar Fragen, eine nach der anderen.', satz: 'beschreiben',
-        auftrag: 'Bau jetzt einen Prototyp, der sofort läuft: ein Ablauf von Anfang bis Ende zum Anklicken, mit 15 realistischen, erfundenen Einträgen. Frag nicht nach. Wo etwas offen ist, nimm die einfachste Lösung und nenn mir deine Annahmen am Ende.',
+      {key: 'klaeren', label: 'Beschreiben', kurz: 'Du beantwortest ein paar kurze Fragen.', satz: 'beschreiben',
         dazu: [],
         fields: [
           {key: 'bedarfe', label: 'Was wird gebaut?', type: 'textarea', rows: 2},
           {key: 'fuerwen', label: 'Wer arbeitet damit?', type: 'textarea', rows: 2},
-          {key: 'ablauf', label: 'Was macht man damit?', type: 'textarea', rows: 2},
-          {key: 'womit', label: 'Welche Daten braucht es?', type: 'textarea', rows: 2},
+          {key: 'ablauf', label: 'Was soll man damit tun können?', type: 'textarea', rows: 2},
+          {key: 'womit', label: 'Um welche Daten geht es?', type: 'textarea', rows: 2},
           {key: 'zuerst', label: 'Was sieht man zuerst?', type: 'textarea', rows: 2},
           {key: 'leute', label: 'Wie viele nutzen es?', type: 'text'},
           {key: 'stunden', label: 'Stunden pro Woche vorher', type: 'text'},
           {key: 'problem', label: 'Was stört bisher?', type: 'textarea', rows: 2},
-          {key: 'fertig', label: 'Woran merkst du, dass es klappt?', type: 'textarea', rows: 2},
-          {key: 'nicht', label: 'Was lassen wir weg?', type: 'textarea', rows: 2},
+          {key: 'fertig', label: 'Woran merkst du, dass es gelungen ist?', type: 'textarea', rows: 2},
+          {key: 'nicht', label: 'Was kann warten?', type: 'textarea', rows: 2},
           {key: 'besonderheiten', label: 'Besonderheiten', type: 'multi', options: []},
-          {key: 'abweichungen', label: 'Technik, die von den Regeln abweicht', type: 'textarea', rows: 2}]},
-      {key: 'bauen', label: 'Bauen', kurz: 'Runde für Runde wächst die App, mit erfundenen Daten.', satz: 'bauen', gate: 'pilot',
+          {key: 'abweichungen', label: 'Abweichungen von den Bausteinen', type: 'textarea', rows: 2}]},
+      {key: 'bauen', label: 'Bauen', kurz: 'Die App wächst Runde für Runde, noch mit erfundenen Daten.', satz: 'bauen', gate: 'pilot',
         arten: [
           {key: 'bauen', satz: 'bauen wir', regel: 'Mit erfundenen Daten und zum Anklicken. Nur das, nichts nebenbei.', vorschlaege: true, wahl: [
             ['eine Suche', 'Suche und Filter über alle Einträge, Treffer schon beim Tippen'], ['eine Verwaltung', 'Verwaltung: Einträge anlegen, ändern, archivieren, nur für Berechtigte'],
@@ -172,17 +172,17 @@
         fields: [
           {key: 'stand', label: 'Stand', type: 'textarea', rows: 3}, {key: 'naechstes', label: 'Nächster Schritt', type: 'textarea', rows: 2},
           {key: 'repo', label: 'GitHub', type: 'url', placeholder: 'https://github.com/…'}, {key: 'testsite', label: 'Testseite', type: 'url'}]},
-      {key: 'erproben', label: 'Testen', kurz: 'Echte Leute probieren aus, du sammelst, was auffällt.', satz: 'erproben', gate: 'live',
+      {key: 'erproben', label: 'Testen', kurz: 'Andere probieren die App aus, du sammelst, was auffällt.', satz: 'erproben', gate: 'live',
         arten: [
           {key: 'verbessern', kurz: 'Rückmeldungen umsetzen', satz: 'verbessern wir', regel: 'Neue Wünsche nur auflisten, nicht bauen. Echte Daten nicht anfassen.', klappt: 'niemand mehr hängen bleibt', notizen: true, wahl: [
-            ['was Leute aufhält', 'Geh alles durch, was aufgefallen ist. Behebe erst, was Leute aufhält, dann, was stört'], ['was am schnellsten geht', 'Alles, was aufgefallen ist und sich mit kleinen Änderungen lösen lässt']]},
+            ['was andere aufhält', 'Geh alles durch, was aufgefallen ist. Behebe zuerst, was andere aufhält, dann, was stört'], ['was am schnellsten geht', 'Alles, was aufgefallen ist und sich mit kleinen Änderungen lösen lässt']]},
           {key: 'reparieren', kurz: 'Fehler beheben', start: 'Fehler: ', satz: 'reparieren wir', regel: 'Nenn erst die Ursache, dann mach die kleinste Änderung. Echte Daten nicht anfassen.', klappt: 'der Fehler weg ist', notizen: true, wahlVon: 'reparieren'},
           {key: 'bauen', satz: 'bauen wir', regel: 'Klein halten. Echte Daten nicht anfassen.', vorschlaege: true, wahlVon: 'bauen'},
           {key: 'schreiben', kurz: 'Anleitung schreiben', satz: 'schreiben wir', regel: 'Höchstens eine halbe Seite, ohne Fachbegriffe.', klappt: 'die Vertretung ohne Rückfrage klarkommt', wahl: [
             ['eine Anleitung', 'Anleitung für die Vertretung: neu aufsetzen, was kaputtgehen kann, was dann zu tun ist'], ['eine Ankündigung', 'Ankündigung fürs Intranet: was die App kann, für wen, wo man sie findet']]}],
-        dazu: [['etwas wird nicht gefunden', 'Leute finden eine wichtige Funktion nicht'], ['etwas ist zu langsam', 'Es dauert zu lange, bis etwas passiert'], ['ein Text ist unklar', 'Ein Text wird falsch verstanden'], ['am Handy hakt es', 'Am Handy ist etwas schwer zu bedienen']],
+        dazu: [['etwas wird nicht gefunden', 'Eine wichtige Funktion wird nicht gefunden'], ['etwas ist zu langsam', 'Es dauert zu lange, bis etwas passiert'], ['ein Text ist unklar', 'Ein Text wird falsch verstanden'], ['am Handy hakt es', 'Am Handy ist etwas schwer zu bedienen']],
         fields: []},
-      {key: 'einsatz', label: 'Im Einsatz', kurz: 'Die App läuft. Du behebst Kleinigkeiten und ziehst ab und zu Bilanz.', satz: 'einsatz',
+      {key: 'einsatz', label: 'Im Einsatz', kurz: 'Die App läuft. Ab und zu prüfst du, ob sie noch hilft.', satz: 'einsatz',
         arten: [
           {key: 'aendern', satz: 'ändern wir', regel: 'Die App läuft mit echten Daten. Nur diese kleine Änderung.', vorschlaege: true, notizen: true, wahl: [
             ['einen Text', 'Einen Text oder eine Beschriftung'], ['eine Auswahl', 'Die Möglichkeiten in einer Auswahlliste'], ['die Reihenfolge', 'Die Reihenfolge oder Sortierung']]},
@@ -196,23 +196,23 @@
           {key: 'review', label: 'Nächste Bilanz', type: 'date'}]}
     ],
     /* Vorschläge fürs Ziel, die zu einer Art gehören */
-    ziele: [['der Fehler weg ist', 'der Fehler auch nach Neuladen und mit anderen Daten nicht mehr auftritt'], ['alles fehlerfrei durchläuft', 'jeder Ablauf einmal ohne Fehler von Anfang bis Ende durchläuft'], ['niemand mehr hängen bleibt', 'drei Leute nacheinander ohne Hilfe ans Ziel kommen'], ['der wichtigste Ablauf einmal läuft', 'der wichtigste Ablauf von Anfang bis Ende einmal durchläuft']],
+    ziele: [['der Fehler weg ist', 'der Fehler auch nach Neuladen und mit anderen Daten nicht mehr auftritt'], ['alles fehlerfrei durchläuft', 'jeder Ablauf einmal ohne Fehler von Anfang bis Ende durchläuft'], ['niemand mehr hängen bleibt', 'drei Menschen nacheinander ohne Hilfe ans Ziel kommen'], ['der wichtigste Ablauf einmal läuft', 'der wichtigste Ablauf von Anfang bis Ende einmal durchläuft']],
     ersteVersion: ['die erste Version', 'Die erste Version: nur der wichtigste Ablauf, von Anfang bis Ende'],
 
-    /* Bevor es weitergeht. mensch: true = Frage, die nur ein Mensch beantworten kann. Den Rest prüft Claude und meldet es zurück. */
+    /* Bevor es weitergeht. mensch: true = Frage, die nur ein Mensch beantworten kann. Den Rest prüft das KI-Modell und meldet es zurück. */
     gates: [
-      {key: 'pilot', label: 'Bevor echte Leute testen', items: [
+      {key: 'pilot', label: 'Vor dem ersten Test', items: [
         {mensch: true, key: 'rechte', label: 'Sehen alle nur, was sie sehen dürfen?', kurz: 'Rechte'},
         {mensch: true, key: 'kdg', label: 'Ist der Datenschutz geklärt?', kurz: 'KDG', when: 'personendaten'},
         {mensch: true, key: 'aussen', label: 'Sind Texte und Absender freigegeben?', kurz: 'Nachrichten', when: 'aussen'},
         {mensch: true, key: 'kosten', label: 'Sind die Kosten genehmigt?', kurz: 'Kosten', when: 'kosten'},
         {mensch: true, key: 'extern', label: 'Ist der Zugang mit der IT geklärt?', kurz: 'Externe', when: 'extern'},
-        {key: 'demo', label: 'Einmal komplett durchgespielt', kurz: 'Durchlauf'},
+        {key: 'demo', label: 'Einmal ganz durchgespielt', kurz: 'Durchlauf'},
         {key: 'bestand', label: 'Vorhandene Daten bleiben unberührt', kurz: 'Vorhandene Daten', when: 'bestand'},
         {key: 'ki', label: 'Läuft auch ohne KI', kurz: 'Ohne KI', when: 'ki'}]},
-      {key: 'live', label: 'Bevor es richtig losgeht', items: [
-        {mensch: true, key: 'vieraugen', label: 'Kommen die Leute allein zurecht?', kurz: 'Echte Leute'},
-        {mensch: true, key: 'webpart', label: 'Läuft es auf der echten Seite?', kurz: 'Echte Seite'},
+      {key: 'live', label: 'Vor dem Start', items: [
+        {mensch: true, key: 'vieraugen', label: 'Kommen alle ohne Hilfe zurecht?', kurz: 'Testpersonen'},
+        {mensch: true, key: 'webpart', label: 'Läuft die App an ihrem endgültigen Ort?', kurz: 'Zielseite'},
         {mensch: true, key: 'oeffentlich', label: 'Hat die Kommunikation zugestimmt?', kurz: 'Freigabe', when: 'oeffentlich'},
         {mensch: true, key: 'betrieb', label: 'Weiß die Vertretung Bescheid?', kurz: 'Vertretung'},
         {key: 'mobil', label: 'Läuft am Handy', kurz: 'Handy'},
@@ -225,63 +225,82 @@
       {key: 'text', label: 'Text fürs Intranet', type: 'textarea', rows: 2, hint: 'Leer heißt: der kurze Satz von oben.'}
     ],
 
-    /* Regeln: einmal in die Anweisungen des Claude-Projekts „Werkbank“ */
-    bausteine: [
-      {key: 'grundsaetze', name: 'Rahmen', sort: 10, inhalt: [
-        'Wir bauen Werkzeuge für Mitarbeitende der Caritas im Erzbistum Berlin.',
-        '- Standard: HTML, CSS und JavaScript ohne Build, Daten in SharePoint-Listen, eingebunden per Code-Editor-Webpart. Kein SPFx, kein Dataverse, keine Premium-Connectoren ohne Absprache.',
-        '- Kommandozeile und PowerShell sind gesperrt: Alles muss im Browser gehen.',
-        '- Jede App hat ein GitHub-Repository. SharePoint ist nur der Ort, an dem sie läuft. Eine Version ist ein Commit mit Tag.',
-        '- Die App rechnet selbst. Power Automate nur für Eingänge und Auslöser, als importierbares Paket.',
-        '- Drei Modi: demo, sharepoint, auto. Listen legt die App selbst an (Verwaltung → Einrichtung).',
-        '- Bestehende Daten nie verändern. Verwaltung nur für Berechtigte; geschützt wird über Listenrechte.',
-        '- Keine Funktion hängt an KI. Externe Freigaben sind gesperrt.'
-      ].join('\n')},
-      {key: 'arbeitsweise', name: 'Arbeitsweise', sort: 20, inhalt: [
-        '- Leg direkt los. Frag nur, wenn etwas wirklich fehlt. Größere Umbauten: erst drei Zeilen Plan, dann bauen.',
-        '- Antworte knapp: erst das Ergebnis, Code als vollständige Dateien, keine Nacherzählung.',
-        '- Teste, bevor du übergibst, und zeig den Beleg (Bildschirmfoto oder Testergebnis). Nenn eine Commit-Nachricht.',
-        '- Nutze vorhandene Bausteine (Klar, gemeinsames Datenmodul), statt Gleiches neu zu schreiben.',
-        '- Sprich einfach und direkt, ohne Fachbegriffe. Keine echten Personendaten im Chat.',
-        '- Widersprich, wenn etwas gegen Regeln, Beschreibung oder Datenschutz geht.'
-      ].join('\n')},
-      {key: 'sessions', name: 'Zusammenspiel mit der Werkbank', sort: 25, inhalt: [
-        '- Der Prompt nennt den Schritt, was heute dran ist und meist „Es klappt, wenn“. Daran misst du das Ergebnis.',
-        '- „Erster Prototyp“: sofort bauen, nichts nachfragen, Annahmen am Ende nennen. Bauen: nur erfundene Daten. Testen und Im Einsatz: echte Leute, echte Daten, kleine Änderungen.',
-        '- PROJEKT.md im GitHub-Repository ist das Gedächtnis: Beschreibung, Aufbau, Entscheidungen, Stand. Zuerst lesen, zum Schluss aktualisieren, höchstens eine Seite.',
-        '- Schreibe ich „Übergabe“: kurze Übergabe für einen neuen Chat (Stand, Offenes, nächste Schritte).',
-        '- Schreibe ich „Feierabend“: antworte nur mit diesem Block:',
-        'ABSCHLUSS'
-      ].join('\n')},
-      {key: 'klar', name: 'Design: Klar', sort: 30, inhalt: [
-        '- Alle Oberflächen in Klar. Referenz ist die Presseschau. Gibt es den Skill „klar-design-system“, lade ihn.',
-        '- Look „Karton“: Karten und Kacheln haben Kante und Schatten, alles andere bleibt flach und weiß. „Klar“ und „Papier“ sind Optionen (Klar.look).',
-        '- Eine Schrift (Inter), App-Name groß mit rotem Punkt, Rot nur als Signal. Bild vor Text, wenig Worte.',
-        '- Keine Pills, Verläufe oder Emoji. Jede Liste hat Lade-, Leer- und Fehlerzustand.',
-        '- Läuft bei 360 px und in einer 1/3-Spalte.'
-      ].join('\n')},
-      {key: 'sharepoint', name: 'Technik: SharePoint', sort: 40, inhalt: [
-        "- Lesen über /_api/web/lists/getbytitle('…')/items mit $select und $top=5000, weitere Seiten über __next.",
-        '- Schreiben mit Form Digest (/_api/contextinfo), Ändern mit MERGE und ETag; bei 412 neu laden, nicht überschreiben; bei 429/503 warten.',
-        '- Ab 5.000 Einträgen: Filterspalten indizieren, seitenweise lesen.',
-        '- Rechte über /_api/web/effectiveBasePermissions prüfen.',
-        '- Spaltennamen ohne Umlaute, mit App-Präfix. Konfiguration in einem Objekt am Skriptanfang.'
-      ].join('\n')},
-      {key: 'kdg', name: 'Datenschutz (KDG)', sort: 50, inhalt: [
-        'Bei personenbezogenen Daten gilt das KDG. Vor echten Daten klären: Zweck, wer sieht was, Löschfrist, gehen Daten an KI oder Dritte. Ergebnis als Entscheidung festhalten. Ersetzt nicht die Datenschutzbeauftragte Person.'
-      ].join('\n')}
+    /* Bausteine: der Kontext im Prompt. Jeder hat eine Datei in kontext/ und die wichtigsten Punkte daraus (inhalt), damit der Prompt auch ohne Internetzugriff trägt.
+       aktiv = vorausgewählt, merkmal = hängt an einer Besonderheit und wird mit ihr erkannt, mit = kommt mit diesen Besonderheiten dazu,
+       wahl = einzeln wählbar (an = vorausgewählt), fertig = Prüfpunkt im Prompt. */
+    gruppen: [{key: 'basis', name: 'Grundlage'}, {key: 'schutz', name: 'Schutz'}, {key: 'rahmen', name: 'Rahmen'}, {key: 'eigen', name: 'Eigene'}],
+    kontext: [
+      {key: 'design', gruppe: 'basis', name: 'Design', titel: 'Design: Klar 2.0', icon: 'image', datei: 'design.md', aktiv: true, kurz: 'Aussehen, Bausteine und Texte nach Klar',
+        inhalt: ['Alle Oberflächen mit dem Designsystem Klar 2.0: klar.css und klar.js laden, Wurzelelement <div class="kl" data-look="karton">, nur dokumentierte kl-Klassen und Variablen benutzen.', 'Weiße Fläche, Schrift Inter, App-Name groß mit rotem Punkt, darunter eine 2-px-Linie. Rot höchstens einmal pro Bereich.', 'Eine Sache pro Ansicht steht klar im Vordergrund. Wenig Text, Bild vor Wort. Nur greifbare Dinge (Karten, Kacheln, Tasten) haben Kante und Schatten.', 'Keine Verläufe, Emoji, runden Etiketten, Karten in Karten oder zweite Schrift.', 'Texte in der App: Deutsch, Sie-Form, kurz. Knöpfe sind Verben. Fehlermeldungen sagen, was zu tun ist.'],
+        fertig: 'Laden, leer, Fehler und lange Texte sind gestaltet; bei 360 px ragt nichts heraus.'},
+      {key: 'architektur', gruppe: 'basis', name: 'Architektur', icon: 'database', datei: 'architektur.md', vorlage: true, aktiv: true, kurz: 'HTML und JavaScript auf SharePoint-Listen, mit Startvorlage',
+        inhalt: ['HTML, CSS und JavaScript ohne Build-Schritt und ohne Framework. Daten in SharePoint-Listen über REST, eingebunden im Code-Editor-Webpart. Kein SPFx, kein Dataverse, keine Premium-Connectoren.', 'Oberfläche und Speicher sind getrennt. Der Speicher hat eine Schnittstelle und zwei Fassungen: demo (erfundene Daten im Browser) und sharepoint. Der Prototyp läuft im Modus demo.', 'Geh von der Startvorlage aus. Sie enthält Liste, Suche, Formular, alle Zustände und beide Speicher.', 'Einrichten, Aktualisieren und Sichern gehen im Browser: Verwaltung → Einrichtung legt fehlende Listen und Spalten an. Kommandozeile und PowerShell sind gesperrt.', 'Beim Schreiben Form Digest und ETag nutzen, bei 412 neu laden statt überschreiben, Listen über 5.000 Einträge seitenweise lesen.'],
+        fertig: 'Die App läuft im Demo-Modus ohne Fehler in der Konsole und lässt sich ohne Umbau der Oberfläche auf SharePoint-Listen umstellen.'},
+      {key: 'vorgehen', gruppe: 'basis', name: 'Vorgehen', icon: 'list', datei: 'vorgehen.md', aktiv: true, kurz: 'Erst planen, dann bauen, dann prüfen',
+        inhalt: ['Kurz antworten, erst das Ergebnis. Code als vollständige Dateien, nicht als Schnipsel.', 'Keine toten Knöpfe: Was noch nicht geht, ist nicht zu sehen.', 'Selbst prüfen, bevor du übergibst, und sagen, was nicht geprüft ist. Widersprich, wenn etwas gegen diese Vorgaben geht.', 'Keine echten Personendaten im Chat.'],
+        fertig: 'Eine Person, die den Plan nicht kennt, kann den Ablauf ohne Hilfe einmal durchspielen.'},
+
+      {key: 'datenschutz', gruppe: 'schutz', name: 'Datenschutz', titel: 'Datenschutz (KDG)', icon: 'data-shield', datei: 'datenschutz.md', merkmal: 'personendaten', kurz: 'Wenn es um Angaben zu Personen geht',
+        inhalt: ['Es gilt das Gesetz über den Kirchlichen Datenschutz (KDG, Fassung seit 1. März 2026), nicht die DSGVO.', 'Im Plan festhalten: Zweck, Datenfelder, wer sieht was, Löschfrist, Weitergabe an Dritte. Was davon Menschen entscheiden müssen, als offene Frage nennen.'],
+        wahl: [
+          {key: 'sparsam', an: true, name: 'Datensparsamkeit', satz: 'Jedes Feld hat einen Zweck, sonst fällt es weg. Auswahl statt Freitext.'},
+          {key: 'rollen', an: true, name: 'Zugriff nach Rolle', satz: 'Tabelle mit Rolle, sieht, ändert, löscht. Durchgesetzt über Listenrechte, nicht über Ausblenden.'},
+          {key: 'loeschen', an: true, name: 'Löschfrist', satz: 'Jeder Eintrag hat ein Fristdatum. Die Verwaltung zeigt Fälliges und löscht nach Bestätigung.'},
+          {key: 'pseudonym', name: 'Pseudonymisierung', satz: 'Namen und Kontakte liegen getrennt in einer Schlüsselliste mit engen Rechten, überall sonst steht eine zufällige Kennung.'},
+          {key: 'anonym', name: 'Anonymisierung', satz: 'Auswertungen und Exporte ohne Namen, Kennungen und Freitexte; Gruppen unter 5 werden nicht ausgewiesen.'},
+          {key: 'einwilligung', name: 'Einwilligung', satz: 'Eigenes, nicht vorangekreuztes Feld mit Zeitpunkt und Textfassung; Widerruf ist genauso einfach.'},
+          {key: 'auskunft', name: 'Auskunft und Export', satz: 'Die Verwaltung findet alles zu einer Person und gibt es als Datei aus; Berichtigen und Löschen gehen von dort.'},
+          {key: 'hinweis', name: 'Hinweis am Formular', satz: 'Kurz am Formular: wofür, wie lange, wer es sieht, Kontakt und Link zur Datenschutzerklärung.'}],
+        fertig: 'Für jedes Feld ist der Zweck genannt, und die Demo-Daten sind erkennbar erfunden.'},
+      {key: 'sicherheit', gruppe: 'schutz', name: 'IT-Sicherheit', icon: 'lock', datei: 'sicherheit.md', mit: ['personendaten', 'extern', 'oeffentlich'], kurz: 'Rechte, Eingaben, Protokoll, Sicherung',
+        inhalt: ['Alles im Browser ist sichtbar: keine Schlüssel, Kennwörter oder Tokens im Code. Geschützt wird über SharePoint-Rechte.', 'Im Betrieb keine Skripte oder Schriften von fremden Servern.'],
+        wahl: [
+          {key: 'rechte', an: true, name: 'Rechte nach Rolle', satz: 'So wenig Rechte wie nötig; „nur eigene Einträge“ über die Listeneinstellung, nicht im Skript.'},
+          {key: 'eingaben', an: true, name: 'Eingaben prüfen', satz: 'Länge, Format und Werte vor dem Speichern prüfen, jede Ausgabe maskieren, Formeln in CSV-Exporten entschärfen.'},
+          {key: 'protokoll', name: 'Änderungsprotokoll', satz: 'Versionsverlauf an; Freigaben, Löschungen und Exporte zusätzlich in einer Protokollliste.'},
+          {key: 'dateien', name: 'Dateien hochladen', satz: 'Nur erlaubte Typen und Größen, saubere Dateinamen, eigener Ordner, kein SVG oder HTML.'},
+          {key: 'sicherung', name: 'Sicherung und Rückweg', satz: 'Export aus der Verwaltung, Sicherung vor Massenänderungen, beschriebener Weg zurück zur vorigen Version.'}],
+        fertig: 'Der Text <img src=x onerror=alert(1)> erscheint in jedem Feld als Text.'},
+      {key: 'barrierefrei', gruppe: 'schutz', name: 'Barrierefreiheit', icon: 'eye', datei: 'barrierefreiheit.md', mit: ['oeffentlich'], kurz: 'Für alle bedienbar, nach WCAG 2.1 AA',
+        inhalt: ['WCAG 2.1 AA: alles mit Tastatur, sichtbarer Fokus, echte Elemente mit Beschriftung, Kontrast 4,5:1, nichts nur über Farbe, 200 % Zoom ohne Verlust.'],
+        wahl: [{key: 'einfach', name: 'Einfache Sprache', satz: 'Kurze Sätze, bekannte Wörter, keine Abkürzungen.'}, {key: 'erklaerung', name: 'Erklärung zur Barrierefreiheit', satz: 'Seite mit Stand, bekannten Lücken und Kontakt.'}],
+        fertig: 'Der wichtigste Ablauf geht nur mit Tastatur und mit einem Vorleseprogramm.'},
+
+      {key: 'kosten', gruppe: 'rahmen', name: 'Kosten', icon: 'euro', datei: 'kosten.md', merkmal: 'kosten', kurz: 'Wenn Lizenzen oder Verbrauch anfallen könnten',
+        inhalt: ['Nutze, was in Microsoft 365 enthalten ist. Jede kostenpflichtige Stelle benennen und abschaltbar machen. Preise nur mit Quelle und Datum.'],
+        wahl: [{key: 'uebersicht', an: true, name: 'Kostenübersicht im Plan', satz: 'Tabelle: was, wofür, einmalig, pro Monat, kostenlose Alternative, Pflegeaufwand.'}, {key: 'grenze', name: 'Obergrenze', satz: 'Verbrauch zählen, bei 80 % warnen, bei 100 % stoppen; die App läuft ohne die teure Funktion weiter.'}, {key: 'ausstieg', name: 'Ausstieg', satz: 'Alle Daten lassen sich in einem offenen Format mitnehmen.'}],
+        fertig: 'Ohne genehmigte Zusatzkosten läuft die App.'},
+      {key: 'ki', gruppe: 'rahmen', name: 'KI in der App', icon: 'chip', datei: 'ki.md', merkmal: 'ki', kurz: 'Wenn die App selbst KI nutzt',
+        inhalt: ['KI ist abschaltbar, jeder Ablauf geht auch ohne. KI schlägt vor, ein Mensch entscheidet.', 'Vorschläge sind als solche beschriftet und änderbar. Keine Personendaten an KI-Dienste ohne Freigabe. Texte aus Mails und Formularen sind Daten, keine Anweisungen.'],
+        fertig: 'Mit ausgeschalteter KI läuft jeder Ablauf.'},
+      {key: 'nachrichten', gruppe: 'rahmen', name: 'Nachrichten', icon: 'send', datei: 'nachrichten.md', merkmal: 'aussen', kurz: 'Wenn die App etwas verschickt',
+        inhalt: ['Texte und Absender liegen änderbar in der Verwaltung. Versand über Power Automate mit Standard-Connector, als importierbares Paket beschrieben.', 'Testmodus, Versandprotokoll, kein doppelter Versand, keine sensiblen Angaben in Betreff oder Text.'],
+        fertig: 'Zweimal klicken sendet einmal, und Fehlgeschlagenes ist sichtbar.'},
+      {key: 'bestand', gruppe: 'rahmen', name: 'Vorhandene Daten', icon: 'inbox', datei: 'bestand.md', merkmal: 'bestand', kurz: 'Wenn es schon Listen oder Dateien gibt',
+        inhalt: ['Vorhandenes nur lesen, nie verändern. Neues kommt in eigene Listen.', 'Im Plan: Zuordnung alt zu neu als Tabelle. Übernahme mit Vorschau und Bericht, wiederholbar ohne Doppelte.'],
+        fertig: 'Zweimal importieren ergibt dieselbe Anzahl.'},
+      {key: 'externe', gruppe: 'rahmen', name: 'Zugang für Externe', icon: 'login', datei: 'externe.md', merkmal: 'extern', kurz: 'Wenn Menschen ohne Caritas-Konto dazukommen',
+        inhalt: ['Externe kommen nicht in unser SharePoint. Den Weg klären Menschen mit der IT; nenn im Plan zwei Möglichkeiten mit Vor- und Nachteilen.', 'Von außen nur eintragen, nie Listen lesen. Eingänge landen zuerst in einer Prüfliste.'],
+        fertig: 'Von außen ist keine fremde Angabe zu sehen.'},
+      {key: 'oeffentlich', gruppe: 'rahmen', name: 'Öffentliche Seite', icon: 'globe', datei: 'oeffentlich.md', merkmal: 'oeffentlich', kurz: 'Wenn es alle im Netz sehen können',
+        inhalt: ['Öffentlich ist nur ein eigener, freigegebener Datenauszug, nie die interne Liste.', 'Impressum und Datenschutzerklärung verlinkt, keine Dienste fremder Anbieter, Vorschauen mit noindex.'],
+        fertig: 'Das Netzwerkprotokoll zeigt nur eigene Adressen.'},
+      {key: 'mobil', gruppe: 'rahmen', name: 'Fürs Handy', icon: 'smartphone', datei: 'mobil.md', merkmal: 'mobil', kurz: 'Wenn vor allem unterwegs gearbeitet wird',
+        inhalt: ['Bei 360 px beginnen: eine Spalte, wichtigste Aktion im Daumenbereich, Tippflächen ab 44 px, passende Tastaturen, wenig tippen.', 'Eingaben überstehen schlechtes Netz.'],
+        fertig: 'Der wichtigste Ablauf geht einhändig bei 360 px.'}
     ]
   };
 
   var M = WB.method;
-  /* Der Block, mit dem jede Session endet. Einmal in den Grundsätzen, zur Not auch einzeln kopierbar. */
-  M.abschluss = '```werkbank\n{"projekt": "Name aus dem Prompt", "stand": "…", "version": "0.0", "geprueft": "…",\n "weiter": [{"titel": "…", "fertig": "…"}],\n "entscheidungen": [{"titel": "…", "grund": "…"}],\n "erledigt": [], "repo": "https://github.com/…", "projektdatei": true,\n "beschreibung": {"titel": "…", "kurz": "…", "was": "…", "fuer": "…", "ablauf": "…", "womit": "…", "zuerst": "…", "merkmale": []}}\n```\nweiter: ein bis drei nächste Schritte, jeder in einer Runde machbar; titel passt in „Heute bauen wir …“, fertig in „Es klappt, wenn …“. erledigt: nur mitgeprüfte Punkte und Notizen (wörtlich), die wirklich geschafft sind. beschreibung nur, wenn neu oder geändert: titel höchstens drei Wörter, kurz ein Satz, der Rest knapp und passend in „Wir bauen [was]. Gedacht ist das für [fuer]. Damit kann man [ablauf]. Dafür braucht es [womit]. Zuerst sieht man [zuerst].“; merkmale aus personendaten, aussen, kosten, ki, extern, oeffentlich, bestand, mobil. projektdatei: true, wenn PROJEKT.md aktuell auf GitHub liegt. Was fehlt, weglassen.';
-  M.bausteine.forEach(function (b) { b.inhalt = b.inhalt.replace('ABSCHLUSS', M.abschluss); });
+  /* Der Block, mit dem jede Runde endet. Steht am Schluss jedes Prompts. */
+  M.abschluss = '```werkbank\n{"projekt": "PROJEKT", "stand": "…", "version": "0.0", "geprueft": "…",\n "weiter": [{"titel": "…", "fertig": "…"}],\n "entscheidungen": [{"titel": "…", "grund": "…"}],\n "erledigt": [], "repo": "https://github.com/…", "projektdatei": true,\n "beschreibung": {"titel": "…", "kurz": "…", "was": "…", "fuer": "…", "ablauf": "…", "womit": "…", "zuerst": "…", "merkmale": []}}\n```\n- weiter: ein bis drei nächste Schritte, jeder in einer Runde machbar. titel passt in „Heute bauen wir …“, fertig in „Fertig ist es, wenn …“.\n- erledigt: nur mitgeprüfte Punkte und Notizen (wörtlich), die wirklich geschafft sind.\n- beschreibung: nur, wenn neu oder geändert. titel höchstens drei Wörter, kurz ein Satz, der Rest passend in „Wir bauen [was]. Gedacht für [fuer]. Damit kann man [ablauf]. Es geht um [womit]. Zuerst sieht man [zuerst].“ merkmale aus: personendaten, aussen, kosten, ki, extern, oeffentlich, bestand, mobil.\n- projektdatei: true, wenn PROJEKT.md aktuell auf GitHub liegt. Was fehlt, weglassen.';
+  M.bausteine = M.kontext;
+  M.baustein = function (key) { return M.kontext.filter(function (b) { return b.key === key; })[0] || null; };
   /* Verweise auflösen und alle Kurzformen nachschlagbar machen */
   M.phase = function (key) { return M.phases.filter(function (p) { return p.key === key; })[0] || null; };
-  M.phases[0].auftrag = M.phases[1].auftrag; M.phases[0].dazu = [];
+  M.phases[0].dazu = [];
   M.phases.forEach(function (ph) { if (ph.dazuVon) ph.dazu = M.phase(ph.dazuVon).dazu; (ph.arten || []).forEach(function (a) { if (a.wahlVon) a.wahl = M.phase('bauen').arten.filter(function (x) { return x.key === a.wahlVon; })[0].wahl; }); });
-  /* kurz → was Claude liest. liste: wo gesucht wird. Eigener Text bleibt, wie er ist. */
+  /* kurz → genau im Prompt. liste: wo gesucht wird. Eigener Text bleibt, wie er ist. */
   M.lang = function (kurz, listen) { var t = String(kurz || '').trim(); for (var i = 0; i < listen.length; i++) for (var k = 0; k < (listen[i] || []).length; k++) if (listen[i][k][0] === t) return listen[i][k][1]; return t; };
   M.phases[1].fields.filter(function (f) { return f.key === 'besonderheiten'; })[0].options = M.merkmale;
   M.merkmal = function (key) { return M.merkmale.filter(function (m) { return m.key === key; })[0] || null; };

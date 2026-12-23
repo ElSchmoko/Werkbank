@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vorlage Dashboard – Medienresonanz</title>
+<link rel="stylesheet" href="../klar.css">
+<style>html,body{margin:0;background:#fff}</style>
+<script src="../klar.js"></script>
+</head>
+<body>
+<div class="kl">
+  <div class="kl-page">
+    <div class="kl-top">
+      <span class="kl-kicker">Caritas Berlin<span class="kl-hide-sm"> · Kommunikation</span></span>
+      <div class="kl-top__right"><span class="kl-demo">Demo-Daten</span><span class="kl-meta kl-hide-sm" data-today></span><a href="#">Zur Presseschau</a></div>
+    </div>
+    <header class="kl-mast">
+      <h1 class="kl-title">Medienresonanz<span class="kl-dot">.</span></h1>
+      <div class="kl-mast__tools">
+        <span class="kl-filter"><select aria-label="Jahr"><option>2026</option><option>2025</option><option>2024</option></select></span>
+        <span class="kl-filter"><select aria-label="Mediengattung"><option value="">Alle Gattungen</option><option>Print/Online</option><option>Radio</option><option>TV</option></select></span>
+        <button class="kl-btn" type="button"><svg class="kl-i"><use href="#kl-i-download"/></svg>Export</button>
+      </div>
+    </header>
+    <nav class="kl-nav" role="tablist" aria-label="Bereiche">
+      <button role="tab" aria-selected="true">Presse</button>
+      <button role="tab" aria-selected="false">Social Media</button>
+      <button role="tab" aria-selected="false">Karte</button>
+    </nav>
+
+    <section class="kl-stats" aria-label="Lage auf einen Blick">
+      <div><span class="kl-kicker">Berichte 2026</span><div class="kl-stat__row"><span class="kl-stat__n">1.284</span><span class="kl-delta is-good"><svg class="kl-i"><use href="#kl-i-arrow-up"/></svg>12&#8239;% ggü. 2025</span></div></div>
+      <div><span class="kl-kicker">Medien</span><div class="kl-stat__row"><span class="kl-stat__n">146</span><span class="kl-stat__d">Redaktionen</span></div></div>
+      <div class="kl-stat--wide">
+        <div class="kl-stat__labrow"><span class="kl-kicker">Berichte pro Monat · 2026</span><span class="kl-meta">ohne Caritas-Netzwerk</span></div>
+        <div data-months></div>
+      </div>
+    </section>
+
+    <div class="kl-sh"><h2 class="kl-sh__title">Berichte nach Gattung</h2><span class="kl-meta">Print und Online, Radio, TV</span></div>
+    <figure class="kl-chart">
+      <div class="kl-chart__plot" data-stack></div>
+      <figcaption class="kl-chart__foot">Quelle: Listen Medienresonanz (Archiv) und Medienresonanz-Automatisch</figcaption>
+    </figure>
+
+    <div class="kl-sh kl-sh--rule"><h2 class="kl-sh__title">Aufschlüsselung</h2><span class="kl-meta">nur von Hand erfasste Berichte</span></div>
+    <div class="kl-cols kl-cols--3" style="--gap:48px">
+      <figure class="kl-chart"><div class="kl-chart__head"><h3 class="kl-chart__title">Nach Land</h3></div><div class="kl-chart__plot" data-land></div></figure>
+      <figure class="kl-chart"><div class="kl-chart__head"><h3 class="kl-chart__title">Nach Kategorie</h3></div><div class="kl-chart__plot" data-kat></div></figure>
+      <figure class="kl-chart"><div class="kl-chart__head"><h3 class="kl-chart__title">Nach Dienst</h3></div><div class="kl-chart__plot" data-dienst></div></figure>
+    </div>
+
+    <div class="kl-sh kl-sh--rule"><h2 class="kl-sh__title">Verlauf und Medien</h2></div>
+    <div class="kl-cols kl-cols--2-1" style="--gap:48px">
+      <figure class="kl-chart">
+        <div class="kl-chart__head"><div><h3 class="kl-chart__title">Berichte pro Monat</h3><p class="kl-chart__sub">2026 im Vergleich zu den Vorjahren</p></div></div>
+        <div class="kl-chart__plot" data-line></div>
+      </figure>
+      <div>
+        <div class="kl-chart__head" style="margin-bottom:12px"><h3 class="kl-chart__title">Meistgenannte Medien</h3><span class="kl-meta">Berichte</span></div>
+        <ul class="kl-countlist" data-outlets></ul>
+      </div>
+    </div>
+    <footer class="kl-foot"><span class="kl-meta">Fehltreffer und Caritas-eigene Quellen sind nicht mitgezählt.</span><span class="kl-meta" data-stand></span></footer>
+  </div>
+</div>
+<script>
+(function () {
+  var C = Klar.chart, F = Klar.fmt, q = function (s) { return document.querySelector(s); }, now = new Date();
+  q('[data-today]').textContent = F.date(now, 'weekday');
+  q('[data-stand]').textContent = 'Stand ' + F.date(now, 'time');
+  var y26 = [92, 101, 88, 97, 84, 79, 66, 71, 112, 118, 131, 145];
+  C.months(q('[data-months]'), {values: y26, focus: 11, year: 2026, now: new Date(2026, 11, 8), name: 'Berichte', onSelect: function (m) { Klar.toast(F.monthsLong[m] + ' 2026 öffnen'); }});
+  C.stacked(q('[data-stack]'), {labels: F.months, height: 240, total: true, series: [
+    {name: 'Print und Online', values: [71, 80, 69, 75, 66, 60, 51, 56, 88, 92, 101, 112]},
+    {name: 'Radio', values: [13, 12, 11, 14, 11, 12, 9, 10, 15, 16, 18, 20]},
+    {name: 'TV', values: [8, 9, 8, 8, 7, 7, 6, 5, 9, 10, 12, 13]}]});
+  C.bars(q('[data-land]'), {name: 'Berichte', data: [{label: 'Berlin', value: 412}, {label: 'Brandenburg', value: 118}, {label: 'Mecklenburg-Vorpommern', value: 61}, {label: 'Bundesweit', value: 87}]});
+  C.bars(q('[data-kat]'), {name: 'Berichte', limit: 6, data: [{label: 'Kältehilfe', value: 168}, {label: 'Pflege', value: 121}, {label: 'Migration', value: 97}, {label: 'Armut und Schulden', value: 84}, {label: 'Ehrenamt', value: 61}, {label: 'Kinder und Familie', value: 49}, {label: 'Sucht', value: 22}, {label: 'Hospiz', value: 18}]});
+  C.bars(q('[data-dienst]'), {name: 'Berichte', limit: 6, data: [{label: 'Wohnungslosenhilfe', value: 151}, {label: 'Caritas Gesundheit', value: 104}, {label: 'Migrationsdienst', value: 88}, {label: 'Schuldnerberatung', value: 71}, {label: 'Ehrenamt', value: 58}, {label: 'Familienhilfe', value: 44}, {label: 'Suchthilfe', value: 25}]});
+  C.line(q('[data-line]'), {labels: F.months, height: 260, series: [
+    {name: '2024', values: [70, 78, 81, 72, 69, 64, 52, 60, 88, 96, 104, 118]},
+    {name: '2025', values: [81, 85, 90, 78, 74, 70, 58, 66, 95, 104, 120, 133]},
+    {name: '2026', values: y26, focus: true}], area: false});
+  var O = [['Der Tagesspiegel', 148], ['rbb24', 131], ['Berliner Morgenpost', 97], ['katholisch.de', 88], ['Berliner Zeitung', 74], ['taz', 61], ['Märkische Allgemeine', 44]];
+  q('[data-outlets]').innerHTML = O.map(function (o) { return '<li><span>' + Klar.esc(o[0]) + '</span><span class="kl-c">' + F.num(o[1]) + '</span></li>'; }).join('');
+  Klar.init();
+})();
+</script>
+
+</body>
+</html>

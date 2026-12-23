@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vorlage Termine und Anmeldung – Diversity-Trainings</title>
+<link rel="stylesheet" href="../klar.css">
+<style>html,body{margin:0;background:#fff}</style>
+<script src="../klar.js"></script>
+</head>
+<body>
+<div class="kl">
+  <div class="kl-page" style="max-width:1180px">
+    <div class="kl-top">
+      <span class="kl-kicker">Caritas Berlin<span class="kl-hide-sm"> · Vielfalt</span></span>
+      <div class="kl-top__right"><span class="kl-demo">Demo-Daten</span><a href="#">Verwaltung</a></div>
+    </div>
+    <header class="kl-mast">
+      <h1 class="kl-title kl-title--sm">Diversity-Trainings<span class="kl-dot">.</span></h1>
+      <div class="kl-mast__tools">
+        <div class="kl-seg" role="radiogroup" aria-label="Zielgruppe">
+          <label><input type="radio" name="zg" checked><span>Alle <em>29</em></span></label>
+          <label><input type="radio" name="zg"><span>Mitarbeitende <em>24</em></span></label>
+          <label><input type="radio" name="zg"><span>Führungskräfte <em>5</em></span></label>
+        </div>
+      </div>
+    </header>
+    <div class="kl-cols kl-cols--7-5" style="padding:24px 0 8px;align-items:center">
+      <p class="kl-dek">Jedes Training dauert zwei aufeinanderfolgende Tage, pro Termin gibt es 16 Plätze. Jede Person meldet sich für genau einen Termin an.</p>
+      <div class="kl-notice"><svg class="kl-i"><use href="#kl-i-info"/></svg><span class="kl-notice__title">Sie sind noch nicht angemeldet.</span><span class="kl-notice__text">Beide Schulungstage gehören zusammen.</span></div>
+    </div>
+    <div data-months></div>
+    <footer class="kl-foot"><label class="kl-check"><input type="checkbox">Nur Termine mit freien Plätzen</label><span class="kl-meta">29 Termine bis Juni 2027</span></footer>
+  </div>
+
+  <dialog class="kl-dialog" id="dlg-reg" aria-labelledby="reg-t">
+    <div class="kl-dialog__head"><h2 class="kl-dialog__title" id="reg-t">Anmeldung</h2><button class="kl-round" type="button" data-kl-close aria-label="Schließen"><svg class="kl-i"><use href="#kl-i-close"/></svg></button></div>
+    <form class="kl-dialog__body kl-stack" style="--gap:20px" method="dialog" id="f-reg">
+      <div class="kl-panel kl-event" style="padding:16px 20px">
+        <div class="kl-date kl-date--range"><span class="kl-date__d">13</span><span class="kl-date__sep">–</span><span class="kl-date__d">14</span></div>
+        <div><div class="kl-h4">Januar 2027 · Mitarbeitende</div><div class="kl-meta">09:00–16:00 Uhr · Seminarraum 1, Residenzstraße 90</div></div>
+      </div>
+      <div class="kl-form kl-form--2">
+        <label class="kl-field"><span class="kl-field__label">Name</span><input class="kl-input" value="Mara Okafor" readonly></label>
+        <label class="kl-field"><span class="kl-field__label">E-Mail</span><input class="kl-input" value="m.okafor@caritas-berlin.de" readonly></label>
+        <label class="kl-field kl-full"><span class="kl-field__label">Dienst oder Einrichtung<span class="kl-req">*</span></span><span class="kl-select"><select required><option value="">Bitte wählen</option><option>Allgemeine Soziale Beratung</option><option>Kältehilfe</option><option>Migrationsdienst</option><option>Kommunikation</option></select></span></label>
+        <label class="kl-field kl-full"><span class="kl-field__label">Barrierefreiheit oder Hinweise <span class="kl-opt">(optional)</span></span><textarea class="kl-textarea" rows="3"></textarea></label>
+      </div>
+      <label class="kl-check"><input type="checkbox" required><span>Meine Führungskraft ist informiert.<small>Die Teilnahme gilt als Arbeitszeit.</small></span></label>
+    </form>
+    <div class="kl-dialog__foot"><button class="kl-btn" type="button" data-kl-close>Abbrechen</button><button class="kl-btn kl-btn--primary" type="submit" form="f-reg">Verbindlich anmelden</button></div>
+  </dialog>
+</div>
+<script>
+(function () {
+  var F = Klar.fmt;
+  var T = [['2026-12-09', 'Mitarbeitende', 2], ['2027-01-13', 'Mitarbeitende', 9], ['2027-01-14', 'Führungskräfte', 16], ['2027-01-20', 'Mitarbeitende', 13], ['2027-02-03', 'Mitarbeitende', 0], ['2027-02-17', 'Führungskräfte', 4]];
+  var by = {}; T.forEach(function (t) { var k = t[0].slice(0, 7); (by[k] = by[k] || []).push(t); });
+  var html = '';
+  Object.keys(by).forEach(function (k, n) {
+    var list = by[k], d0 = new Date(k + '-01');
+    html += '<div class="kl-sh' + (n ? ' kl-sh--rule' : '') + '"><h2 class="kl-sh__title">' + F.monthsLong[d0.getMonth()] + ' ' + d0.getFullYear() + '</h2><span class="kl-meta">' + F.plural(list.length, 'Termin', 'Termine') + '</span></div><div class="kl-grid">';
+    list.forEach(function (t) {
+      var d = new Date(t[0]), d2 = new Date(d.getTime() + 864e5), used = t[2], free = 16 - used, full = free <= 0;
+      var seg = ''; for (var i = 0; i < 16; i++) seg += '<i class="' + (i < used ? 'is-on' : '') + '"></i>';
+      html += '<article class="kl-card" style="gap:16px">' +
+        '<div class="kl-cluster" style="justify-content:space-between"><span class="kl-kicker">' + t[1] + '</span>' + (full ? '<span class="kl-status kl-status--off" style="text-decoration:none">Ausgebucht</span>' : free <= 3 ? '<span class="kl-status kl-status--warn">Noch ' + free + ' frei</span>' : '') + '</div>' +
+        '<div class="kl-date kl-date--range"><span class="kl-date__wd">' + F.weekdays[d.getDay()] + '</span><span></span><span class="kl-date__wd">' + F.weekdays[d2.getDay()] + '</span><span class="kl-date__d">' + d.getDate() + '.</span><span class="kl-date__sep">–</span><span class="kl-date__d">' + d2.getDate() + '.</span></div>' +
+        '<p class="kl-meta">09:00–16:00 Uhr · Seminarraum 1, Residenzstraße 90</p>' +
+        '<div class="kl-meter' + (full ? ' is-full' : '') + '"><div class="kl-meter__track" aria-hidden="true">' + seg + '</div><div class="kl-meter__row"><b>' + used + ' von 16 belegt</b><span>' + (full ? 'keine Plätze frei' : free + ' frei') + '</span></div></div>' +
+        (full ? '<button class="kl-btn kl-btn--block" type="button" disabled>Ausgebucht</button>' : '<button class="kl-btn kl-btn--block" type="button" data-kl-open="dlg-reg">Anmelden</button>') + '</article>';
+    });
+    html += '</div>';
+  });
+  document.querySelector('[data-months]').innerHTML = html;
+  document.getElementById('f-reg').addEventListener('submit', function () { Klar.toast('Angemeldet für den 13. und 14. Januar 2027', {type: 'ok'}); });
+  Klar.init();
+})();
+</script>
+
+</body>
+</html>
