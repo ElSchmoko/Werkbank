@@ -11,7 +11,7 @@ with sync_playwright() as p:
             c.add_init_script("try{localStorage.setItem('wb-look','%s')}catch(e){}"%look); g=c.new_page()
             g.on('pageerror',lambda e:print('ERR',e)); g.on('console',lambda m:m.type=='error' and 'favicon' not in m.text and print('CON',m.text[:200]))
             g.goto(U+'index.html'); g.wait_for_selector('.wb-board'); ids=g.evaluate("Object.fromEntries([...document.querySelectorAll('.kl-tile[data-id]')].map(e=>[e.querySelector('.kl-tile__title').textContent.trim(),e.dataset.id]))")
-            for n,h in (('board','#wb/board'),('bauen','#wb/projekt/'+ids['Info-Postfach']),('klaeren','#wb/projekt/'+ids['Regelwerk Steuern']),('idee','#wb/projekt/'+ids['Raumbuchung']),('einsatz','#wb/projekt/'+ids['Diversity-Trainings']),('grundsaetze','#wb/grundsaetze'),('ablauf','#wb/ablauf'),('verwaltung','#wb/verwaltung'),('portal',None)):
+            for n,h in (('board','#wb/board'),('bauen','#wb/projekt/'+ids['Info-Postfach']),('klaeren','#wb/projekt/'+ids['Regelwerk Steuern']),('idee','#wb/projekt/'+ids['Raumbuchung']),('erproben','#wb/projekt/'+ids['Bistumsexplorer']),('einsatz','#wb/projekt/'+ids['Diversity-Trainings']),('grundsaetze','#wb/grundsaetze'),('ablauf','#wb/ablauf'),('verwaltung','#wb/verwaltung'),('portal',None)):
                 if want and f'{dev}-{look}-{n}' not in want and n not in want and f'{look}-{n}' not in want: continue
                 if h: g.evaluate("h=>{location.hash=h}",h)
                 else: g.goto(U+'projekte.html')

@@ -6,7 +6,7 @@
   'use strict';
   var WB = W.WB = W.WB || {};
   var M = WB.method;
-  WB.version = '3.0.0';
+  WB.version = '4.0.0-entwurf';
 
   /* ------------------------------------------------------------------ Konfiguration */
   var C = WB.config = Object.assign({
@@ -16,7 +16,7 @@
       projekte: 'WB_Projekte', entscheidungen: 'WB_Entscheidungen', sessions: 'WB_Sessions',
       bausteine: 'WB_Bausteine', ideen: 'WB_Ideen', portfolio: 'WB_Portfolio'
     },
-    demoKey: 'werkbank-demo-v3',
+    demoKey: 'werkbank-demo-v4',
     look: 'karton',           /* karton | klar | papier */
     bilder: 'SiteAssets/werkbank/bilder',  /* Ordner für Bildschirmfotos, auf der Website der Werkbank */
     portalUrl: null           /* Adresse der Projekte-Seite im Intranet, für Links */
@@ -348,7 +348,8 @@
   /* Portal-Eintrag aus dem Projekt ableiten und anlegen oder aktualisieren */
   WB.portalStatus = function (p) {
     if (p.phase === 'einsatz') return 'Live';
-    if (p.phase === 'bauen') return WB.gateDone(p, 'pilot') ? 'Pilot' : 'In Entwicklung';
+    if (p.phase === 'erproben') return 'Pilot';
+    if (p.phase === 'bauen') return 'In Entwicklung';
     return 'In Planung';
   };
   WB.portalEntry = function (p) {
@@ -382,17 +383,25 @@
   };
   WB.gateDone = function (p, key) { return WB.gateState(p, key).open.length === 0; };
   WB.missing = function (p) {
-    var ph = M.phase('klaeren');
     if (M.phaseIndex(p.phase) < 1) return [];
-    return ph.fields.filter(function (f) { return f.required && U.empty((p.daten || {})['klaeren.' + f.key]); });
+    return M.steckbrief.filter(function (f) { return f.required && U.empty((p.daten || {})['klaeren.' + f.key]); });
+  };
+  /* Laufzettel eines Schritts: was noch gelocht werden muss. auto = ergibt sich aus dem Steckbrief */
+  WB.laufzettel = function (p, phase) {
+    var ph = M.phase(phase || p.phase), d = p.daten || {};
+    if (ph.key === 'klaeren') return M.steckbrief.filter(function (f) { return f.required; }).map(function (f) { return {key: f.key, label: f.label, done: !U.empty(d['klaeren.' + f.key]), auto: true}; });
+    if (!ph.gate) return [];
+    var on = d['gate.' + ph.gate] || {};
+    return M.gateItems(ph.gate, d).map(function (i) { return {key: i.key, label: i.label, kurz: i.kurz, done: !!on[i.key], gate: ph.gate}; });
   };
 
-  /* Merkmale mit Zustand: offen = der zugehörige Prüfpunkt ist noch nicht abgehakt (erst ab Bauen) */
+  /* Merkmale mit Zustand: offen = der zugehörige Punkt auf dem Laufzettel ist noch nicht gelocht (rot erst ab Bauen) */
   WB.merkmale = function (p) {
     var d = p.daten || {}, ab = M.phaseIndex(p.phase) >= 2;
     return M.merkmaleVon(d).map(function (m) {
       var g = m.check && ['pilot', 'live'].filter(function (k) { return M.gate(k).items.some(function (i) { return i.key === m.check && i.when === m.key; }); })[0];
-      return {m: m, offen: !!(ab && g && !(d['gate.' + g] || {})[m.check])};
+      var offen = !!(g && !(d['gate.' + g] || {})[m.check]);
+      return {m: m, offen: ab && offen, zeile: offen ? m.offen : m.klar};
     });
   };
   WB.farbe = function (id) { return (Number(id) || 0) % 7 + 1; };
@@ -407,54 +416,57 @@
     return (bausteine || []).filter(function (b) { return b.aktiv; }).sort(function (a, b) { return (a.sort || 0) - (b.sort || 0); })
       .map(function (b) { return '## ' + b.name + '\n' + b.inhalt.trim(); }).join('\n\n');
   };
-  /* Karte der Session: der Auftrag, der oben auf dem Stapel liegt */
-  P.karte = function (p, key) { var ks = (M.phase(p.phase) || M.phases[0]).karten; return ks.filter(function (k) { return k.key === key; })[0] || ks[0]; };
-  /* Zettel: woraus der Prompt besteht. fest = bleibt immer, aus = liegt anfangs daneben */
+  /* Karten auf der Hand: zuerst die Vorschläge vom letzten Abschluss, dann die festen des Schritts */
+  P.karten = function (p) {
+    var ph = M.phase(p.phase) || M.phases[0], d = p.daten || {}, w = [];
+    if (M.phaseIndex(p.phase) >= 2) {
+      w = (Array.isArray(d['bauen.weiter']) ? d['bauen.weiter'] : []).slice(0, 3);
+      if (!w.length && val(d, 'bauen.naechstes')) w = [{titel: val(d, 'bauen.naechstes')}];
+    }
+    var fest = ph.karten.filter(function (k) { return !k.nurAnfang || (!w.length && !val(d, 'bauen.stand')); });
+    /* Review fällig: dann liegt es oben */
+    if (p.phase === 'einsatz' && d['einsatz.review'] && new Date(d['einsatz.review']) <= new Date()) { fest = fest.filter(function (k) { return k.key === 'review'; }).concat(fest.filter(function (k) { return k.key !== 'review'; })); w = []; }
+    return w.map(function (x, i) { return {key: 'w' + i, label: x.titel, fertig: x.fertig || '', vorschlag: true, icon: 'arrow-right', frage: 'Noch etwas dazu?', auftrag: ''}; }).concat(fest);
+  };
+  P.karte = function (p, key) { var ks = P.karten(p); return ks.filter(function (k) { return k.key === key; })[0] || ks[0]; };
+  P.offen = function (p) { var ph = M.phase(p.phase); return ph && ph.gate ? WB.laufzettel(p).filter(function (i) { return !i.done; }) : []; };
+  P.steckbrief = function (d) { return M.steckbrief.map(function (f) { var v = val(d, 'klaeren.' + f.key); return v ? f.anfang + ': ' + v.replace(/\s*\n+\s*/g, ' / ') : ''; }).filter(Boolean).concat(val(d, 'klaeren.abweichungen') ? ['Anders als sonst: ' + val(d, 'klaeren.abweichungen')] : []).join('\n'); };
+  /* Zettel: was dem Auftrag beiliegt. fest = bleibt immer, aus = liegt anfangs daneben */
   P.zettel = function (p, ctx, mitGrundsaetze) {
-    ctx = ctx || {}; var d = p.daten || {}, out = [], proj = [], st = [];
+    ctx = ctx || {}; var d = p.daten || {}, out = [], ab = M.phaseIndex(p.phase) >= 2, repo = val(d, 'bauen.repo'), datei = ab && repo && d['projekt.datei'];
     function add(key, label, icon, kurz, text, x) { if (text) out.push(Object.assign({key: key, label: label, icon: icon, kurz: U.trunc(String(kurz).replace(/\s+/g, ' ').trim(), 90), text: text}, x || {})); }
-    if (p.kurz) proj.push('Kurz: ' + p.kurz);
-    [['klaeren.problem', 'Problem'], ['klaeren.fuerwen', 'Für wen'], ['klaeren.bedarfe', 'Bedarfe'], ['klaeren.abweichungen', 'Abweichungen vom Standard'], ['idee.idee', 'Idee'], ['bauen.repo', 'Repository'], ['bauen.testsite', 'Test-Website'], ['einsatz.liveurl', 'Live']].forEach(function (x) {
-      if (x[0] === 'idee.idee' && p.phase !== 'idee') return;
-      var v = val(d, x[0]); if (v) proj.push(x[1] + ': ' + v.replace(/\n+/g, ' / '));
-    });
-    add('projekt', 'Projekt', 'bookmark', val(d, 'klaeren.problem') || val(d, 'idee.idee') || p.kurz, proj.map(function (x) { return '- ' + x; }).join('\n'));
-    if (val(d, 'bauen.stand')) st.push('Stand: ' + val(d, 'bauen.stand'));
-    if (val(d, 'bauen.naechstes')) st.push('Nächster Schritt: ' + val(d, 'bauen.naechstes'));
-    add('stand', 'Stand', 'layers', val(d, 'bauen.stand') || val(d, 'bauen.naechstes'), st.join('\n'));
-    var ents = (ctx.entscheidungen || []).slice().sort(function (a, b) { return new Date(b.erstellt) - new Date(a.erstellt); }).slice(0, 5);
-    if (ents.length) add('entscheidungen', 'Entscheidungen', 'check', ents.map(function (e) { return e.titel; }).join(' · '), 'Entscheidungen (gelten):\n' + ents.map(function (e) { return '  - ' + e.titel; }).join('\n'));
-    if (p.phase === 'bauen') { var g = P.offen(p); if (g.open.length) add('pruefpunkte', 'Prüfpunkte', 'list', g.open.map(function (i) { return i.kurz || i.label; }).join(' · '), 'Offen bis „' + g.label + '“: ' + g.open.map(function (i) { return i.label; }).join('; ') + '.'); }
-    M.merkmaleVon(d).forEach(function (m) { add('m.' + m.key, m.kurz, m.icon, m.hinweis.replace(/^[^:]*: /, ''), m.hinweis, {fest: !!m.fest}); });
+    if (p.phase === 'idee') add('idee', 'Idee', 'bookmark', val(d, 'idee.idee') || p.kurz, 'Idee: ' + (val(d, 'idee.idee') || p.kurz || p.titel));
+    if (datei) add('datei', 'PROJEKT.md', 'code', 'Steckbrief, Aufbau und Entscheidungen im Repository', 'Zuerst lesen: PROJEKT.md in ' + repo);
+    if (p.phase !== 'idee') { var sb = P.steckbrief(d); add('steckbrief', 'Steckbrief', 'bookmark', sb.replace(/\n/g, ' · '), sb && '## Steckbrief\n' + sb + (ab && repo && !datei ? '\nLeg daraus PROJEKT.md in ' + repo + ' an.' : ''), {aus: !!datei}); }
+    if (ab) add('stand', 'Stand', 'layers', val(d, 'bauen.stand'), val(d, 'bauen.stand') && 'Stand: ' + val(d, 'bauen.stand'));
+    var ents = (ctx.entscheidungen || []).slice().sort(function (a, b) { return new Date(b.erstellt) - new Date(a.erstellt); }).slice(0, 5).map(function (e) { return e.titel; }).join(' · ');
+    add('entscheidungen', 'Entschieden', 'check', ents, ents && 'Entschieden: ' + ents, {aus: !!datei});
+    var no = (Array.isArray(d['projekt.notizen']) ? d['projekt.notizen'] : []).map(function (n) { return n.t; });
+    if (no.length) add('notizen', p.phase === 'erproben' ? 'Rückmeldungen' : 'Notizen', 'edit', no.join(' · '), (p.phase === 'erproben' ? 'Rückmeldungen' : 'Notizen') + (ctx.alleNotizen ? '' : ' (nur, was zum Auftrag passt)') + ':\n' + no.map(function (n) { return '- ' + n; }).join('\n'));
+    var ms = WB.merkmale(p), fest = ms.some(function (x) { return x.m.fest; });
+    if (ms.length) add('achtung', 'Achtung', 'data-shield', ms.map(function (x) { return x.m.kurz; }).join(' · '), 'Achtung: ' + ms.map(function (x) { return x.zeile; }).join('. ') + '.', {fest: fest});
+    var of = P.offen(p); if (of.length) add('laufzettel', 'Laufzettel', 'list', of.map(function (i) { return i.kurz; }).join(' · '), 'Offen bis ' + (M.phases[M.phaseIndex(p.phase) + 1] || {}).label + ': ' + of.map(function (i) { return i.kurz; }).join(', ') + '.');
     if ((ctx.bausteine || []).length) add('grundsaetze', 'Grundsätze', 'file', 'Nur nötig ohne Claude-Projekt „Werkbank“', P.rules(ctx.bausteine).replace(/^## /gm, '## Grundsatz: '), {aus: !mitGrundsaetze});
     return out;
   };
-  P.offen = function (p) { var k = WB.gateDone(p, 'pilot') ? 'live' : 'pilot'; return {key: k, label: M.gate(k).label, open: WB.gateState(p, k).open}; };
-  /* opts: {heute, karte, mitGrundsaetze, wahl: {zettel: true|false}}; ctx: {entscheidungen, bausteine} */
+  /* opts: {heute, karte, mitGrundsaetze, wahl: {zettel: true|false}}; ctx: {entscheidungen, bausteine}
+     Der Auftrag steht oben, dann nur, was diese Session braucht. Was immer gilt, steht einmal im Claude-Projekt. */
   P.build = function (p, opts, ctx) {
     opts = opts || {}; ctx = ctx || {};
-    var ph = M.phase(p.phase) || M.phases[0], L = [], w = opts.wahl || {}, z = P.zettel(p, ctx, opts.mitGrundsaetze);
+    var ph = M.phase(p.phase) || M.phases[0], w = opts.wahl || {}, k = P.karte(p, opts.karte), z = P.zettel(p, Object.assign({}, ctx, {alleNotizen: k.key === 'feedback' || k.key === 'review'}), opts.mitGrundsaetze), text = String(opts.heute || '').trim(), L = [];
     z.forEach(function (x) { x.drin = x.fest || (w[x.key] == null ? !x.aus : !!w[x.key]); });
-    function t(k) { var x = z.filter(function (y) { return y.key === k; })[0]; return x && x.drin ? x.text : ''; }
-    L.push('# Werkbank: ' + p.titel + ' · ' + ph.label + (p.version ? ' · v' + p.version : ''));
-    if (t('projekt')) L.push('\n## Projekt\n' + t('projekt'));
-    var st = [t('stand'), t('entscheidungen')].filter(Boolean); if (st.length) L.push('\n## Stand\n' + st.join('\n'));
-    var auftrag = [P.karte(p, opts.karte).auftrag], miss = WB.missing(p);
-    if (opts.heute && opts.heute.trim()) auftrag.unshift('Heute: ' + opts.heute.trim());
-    if (miss.length) auftrag.push('Fehlt noch: ' + miss.map(function (f) { return f.label; }).join(', ') + '.');
-    if (t('pruefpunkte')) auftrag.push(t('pruefpunkte'));
-    M.merkmale.forEach(function (m) { if (t('m.' + m.key)) auftrag.push(t('m.' + m.key)); });
-    L.push('\n## Auftrag\n' + auftrag.join('\n'));
-    L.push(t('grundsaetze') ? '\n' + t('grundsaetze') : '\nGrundsätze, Design und Technik stehen in den Anweisungen des Claude-Projekts „Werkbank“.');
-    var openItems = t('pruefpunkte') ? P.offen(p).open : [];
-    L.push('\n## Ablauf\n- Leg direkt los, antworte knapp, Code als vollständige Dateien. Teste im Demo-Modus, bevor du übergibst.\n' +
-      '- Bei „Übergabe“: nur eine kurze Übergabe für einen neuen Chat (Stand, Offenes, nächste Schritte).\n' +
-      '- Bei „Abschluss“: nur dieser Block, sonst nichts:\n```werkbank\n{"stand": "…", "version": "' + (p.version || '0.1') + '", "naechstes": "…", "entscheidungen": [{"titel": "…", "grund": "…"}]' + (openItems.length ? ', "erledigt": []' : '') + '}\n```' +
-      (openItems.length ? '\n  „erledigt“ nur für Punkte, die in dieser Session geschafft wurden: ' + openItems.map(function (i) { return i.key + ' (' + i.label + ')'; }).join(', ') + '.' : '') +
-      (p.phase === 'klaeren' || p.phase === 'idee' ? '\n  Optional "felder" mit problem, fuerwen, bedarfe, abweichungen.' : ''));
-    var text = L.join('\n') + '\n';
-    return {text: text, chars: text.length, zettel: z, karte: P.karte(p, opts.karte)};
+    function t(key) { var x = z.filter(function (y) { return y.key === key; })[0]; return x && x.drin ? x.text : ''; }
+    L.push('# ' + p.titel + ' · ' + ph.label + (p.version ? ' · v' + p.version : ''));
+    L.push('Auftrag: ' + (k.vorschlag ? k.label.replace(/\.?$/, '.') : k.auftrag));
+    if (text) L.push(k.gross ? 'Mein Text:\n' + text : text);
+    if (k.fertig) L.push('Fertig, wenn: ' + k.fertig);
+    var rest = ['datei', 'idee', 'steckbrief', 'stand', 'entscheidungen', 'notizen', 'achtung', 'laufzettel'].map(t).filter(Boolean); if (rest.length) L.push('', rest.join('\n'));
+    var fehlt = p.phase === 'klaeren' ? WB.missing(p) : []; if (fehlt.length && fehlt.length < 4) L.push('Fehlt noch: ' + fehlt.map(function (f) { return '„' + f.label + '“'; }).join(', ') + '.');
+    if (t('grundsaetze')) L.push('', t('grundsaetze')); else L.push('', 'Regeln und Abschluss: siehe Claude-Projekt „Werkbank“.');
+    var out = L.join('\n') + '\n';
+    return {text: out, chars: out.length, zettel: z, karte: k, karten: P.karten(p)};
   };
+  P.abschluss = function () { return 'Abschluss. Antworte nur mit diesem Block:\n' + M.abschluss; };
 
   /* ------------------------------------------------------------------ Abschluss lesen */
   var H = WB.harvest = {};
@@ -463,7 +475,7 @@
     var m = raw.match(/```+\s*werkbank\s*\n([\s\S]*?)```/i);
     if (m) return m[1];
     var blocks = raw.match(/```+[a-z]*\s*\n[\s\S]*?```/gi) || [];
-    for (var i = blocks.length - 1; i >= 0; i--) if (/"(stand|naechstes|werkbank)"/.test(blocks[i])) return blocks[i].replace(/^```+[a-z]*\s*\n/i, '').replace(/```$/, '');
+    for (var i = blocks.length - 1; i >= 0; i--) if (/"(stand|naechstes|weiter|steckbrief|werkbank)"/.test(blocks[i])) return blocks[i].replace(/^```+[a-z]*\s*\n/i, '').replace(/```$/, '');
     var a = raw.indexOf('{'), b = raw.lastIndexOf('}');
     return a >= 0 && b > a ? raw.slice(a, b + 1) : '';
   };
@@ -479,18 +491,27 @@
     var j = H.parseJson(src), d = p.daten || {}, out = {decisions: [], erledigt: [], felder: [], warnings: [], raw: src.trim()};
     out.stand = String(j.stand || j.zusammenfassung || '').trim();
     out.version = String(j.version || '').trim().replace(/^v/i, '');
-    out.naechstes = String(j.naechstes || j['nächstes'] || '').trim();
+    out.geprueft = String(j.geprueft || j['geprüft'] || '').trim();
+    if (/^…?$/.test(out.stand)) out.stand = ''; if (/^…?$/.test(out.geprueft)) out.geprueft = '';
+    var wt = j.weiter || j.naechstes || j['nächstes'] || [];
+    out.weiter = (Array.isArray(wt) ? wt : [wt]).map(function (x) { return typeof x === 'string' ? {titel: x.trim(), fertig: ''} : {titel: String((x && x.titel) || '').trim(), fertig: String((x && x.fertig) || '').trim()}; }).filter(function (x) { return x.titel && x.titel !== '…'; }).slice(0, 3);
+    out.naechstes = out.weiter.length ? out.weiter[0].titel : '';
+    out.projektdatei = j.projektdatei === true;
     (Array.isArray(j.entscheidungen) ? j.entscheidungen : []).forEach(function (e) {
       if (typeof e === 'string') e = {titel: e};
       var t = String((e && (e.titel || e.title)) || '').trim();
       if (t) out.decisions.push({titel: t, grund: String(e.grund || e.begruendung || '').trim()});
     });
+    out.notizen = [];
     (Array.isArray(j.erledigt) ? j.erledigt : []).forEach(function (k) {
+      var nn = function (x) { return String(x).toLowerCase().replace(/[^a-z0-9äöüß]+/g, ' ').trim(); }, kn = nn(k), treffer = kn.length > 5 && (d['projekt.notizen'] || []).filter(function (n) { var t = nn(n.t); return t === kn || (kn.length > 11 && t.indexOf(kn) === 0) || (t.length > 11 && kn.indexOf(t) === 0); })[0];
+      if (treffer) { if (out.notizen.indexOf(treffer.t) < 0) out.notizen.push(treffer.t); return; }
       k = String(k).trim().toLowerCase(); var hit = null;
-      ['pilot', 'live'].forEach(function (g) { M.gateItems(g, d).forEach(function (i) { if (!hit && (i.key === k || i.label.toLowerCase() === k)) hit = {gate: g, key: i.key, label: i.label}; }); });
-      if (hit && !((d['gate.' + hit.gate] || {})[hit.key])) out.erledigt.push(hit); else if (!hit) out.warnings.push('Unbekannter Prüfpunkt „' + k + '“.');
+      ['pilot', 'live'].forEach(function (g) { M.gateItems(g, d).forEach(function (i) { if (!hit && (i.key === k || i.label.toLowerCase() === k || i.kurz.toLowerCase() === k)) hit = {gate: g, key: i.key, label: i.label}; }); });
+      if (hit && !((d['gate.' + hit.gate] || {})[hit.key])) out.erledigt.push(hit); else if (!hit) out.warnings.push('Nicht auf dem Laufzettel: „' + U.trunc(String(k), 80) + '“.');
     });
-    var f = j.felder || {};
+    var f = Object.assign({}, j.felder || {}), sb = j.steckbrief || {};
+    M.steckbrief.forEach(function (x) { var v = sb[x.kurz] || sb[x.key]; if (v && v !== '…') f[x.key] = v; });
     Object.keys(f).forEach(function (k) {
       var key = k.indexOf('.') < 0 ? 'klaeren.' + k : k, fd = M.field(key);
       if (!fd || fd.type === 'multi' || fd.type === 'gate') { out.warnings.push('Feld „' + k + '“ übersprungen.'); return; }
