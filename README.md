@@ -5,18 +5,22 @@ HTML, CSS und JavaScript ohne Build, Daten in SharePoint-Listen, Gestaltung in K
 
 ## So funktioniert es
 
-Der Prompt ist ein kleines Haus aus Bausteinen: Das Fundament ist, was Claude schon weiß. In der Mitte steht, was heute dran ist. Das Dach ist „Klappt, wenn …“.
-Meist liegt schon alles richtig: kopieren, in Claude bauen, am Ende „Feierabend“ schreiben, Antwort einfügen.
+Der Prompt ist ein Satz mit Lücken, aufgebaut wie eine gute Anforderung:
+
+> Für *wen* bauen wir *was*. Bisher *stört was*. Es klappt, wenn *woran merkt man es*. Achte auf *Besonderheiten*. Erst mal ohne *was*.
+
+Jede Lücke hat fertige Vorschläge: im Satz steht die Kurzform, im Prompt die genaue Anforderung. Man kann auch einfach hineinschreiben. Rechts liest man mit, was Claude bekommt.
+Ab „Bauen“ ist der Satz vorausgefüllt: kopieren, in Claude bauen, am Ende „Feierabend“ schreiben, Antwort einfügen.
 
 | Schritt | Was passiert |
 |---|---|
 | Idee | Du erzählst, was du brauchst. |
-| Beschreiben | Claude macht daraus eine klare Beschreibung. |
+| Beschreiben | Du füllst die Lücken, allein oder mit Claude. |
 | Bauen | Runde für Runde wächst die App, mit erfundenen Daten. |
 | Testen | Echte Leute probieren aus, du sammelst, was auffällt. |
 | Im Einsatz | Kleinigkeiten beheben, ab und zu Bilanz ziehen. |
 
-Von selbst: Besonderheiten erkennen (Personendaten, Nachrichten, Handy …), Titel und Beschreibung füllen, Schritte weiterschalten, Ergebnis übernehmen (mit Rückgängig).
+Von selbst: Besonderheiten erkennen (Personendaten, Nachrichten, Handy …), Lücken füllen, Schritte weiterschalten, Ergebnis übernehmen (mit Rückgängig).
 Nicht von selbst: Datenschutz, Freigaben und Kosten. Das bestätigt immer ein Mensch.
 
 Zwischenablage: Die Werkbank liest sie beim Klick auf „Ergebnis einfügen“. Ist das im Browser dauerhaft erlaubt, sieht sie auch beim Zurückkommen aus Claude nach, solange eine Runde läuft, und übernimmt nur ein Ergebnis, das zum offenen Projekt gehört.
@@ -38,9 +42,9 @@ Zwischenablage: Die Werkbank liest sie beim Klick auf „Ergebnis einfügen“. 
 
 | Datei | Inhalt |
 |---|---|
-| `werkbank-methode.js` | Die Methode als Daten: Schritte, Bausteine, Besonderheiten, Fragen, Regeln, alle Texte dazu. Wer die Methode ändert, ändert nur diese Datei. |
+| `werkbank-methode.js` | Die Methode als Daten: Schritte, Sätze, Lücken mit Vorschlägen, Besonderheiten, Fragen, Regeln. Neue Vorschläge kommen hier dazu. Wer die Methode ändert, ändert nur diese Datei. |
 | `werkbank-core.js` | Speicher (SharePoint und Demo), Prompt bauen, Abschluss lesen, Einrichtung |
-| `werkbank-app.js`, `werkbank-haus.js` | Oberfläche der Werkbank, der Prompt als Haus |
+| `werkbank-app.js`, `werkbank-satz.js` | Oberfläche der Werkbank, der Prompt als Satz |
 | `werkbank-projekte.js` | Intranet-Seite |
 | `werkbank-demo.js`, `demo/` | Beispieldaten und Beispielbilder, alles erfunden oder aus Prototypen |
 | `klar/2.0/` | Design-Kit Klar mit den Looks Karton, Klar und Papier |

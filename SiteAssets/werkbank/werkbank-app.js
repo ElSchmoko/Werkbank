@@ -1,5 +1,5 @@
-/*! Werkbank – App 4.1
- * Board, Projektseite mit dem Prompt als Haus, Ergebnis übernehmen, Regeln, So geht’s, Verwaltung.
+/*! Werkbank – App 4.2
+ * Board, Projektseite mit dem Prompt als Satz, Ergebnis übernehmen, Regeln, So geht’s, Verwaltung.
  */
 (function (W) {
   'use strict';
@@ -13,7 +13,7 @@
     this.host = host; host.classList.add('kl');
     this.s = {projekte: [], ideen: [], bausteine: [], sessions: [], q: '', person: '', archiv: false, suche: false, merk: ''};
     this.look = K.look(host, LS.get('look', '') || C.look);
-    this.proj = null; this.pending = []; this.chain = Promise.resolve(); this.heute = {}; this.karte = {}; this.ziel = {}; this.wahl = {};
+    this.proj = null; this.pending = []; this.chain = Promise.resolve(); 
     this.pane = 'einrichtung';
   }
 
@@ -209,8 +209,7 @@
   App.prototype.lauf = function () {
     var p = this.proj.p, d = p.daten, i = M.phaseIndex(p.phase), next = M.phases[i + 1], ro = !this.can(), meint = this.proj.meint || {}, it = WB.laufzettel(p), offen = it.filter(function (x) { return !x.done; });
     if (ro && i < 2) return '';
-    if (i < 2) return !WB.missing(p).length ? '<button class="kl-btn kl-btn--primary wb-lg wb-gleich" type="button" data-act="zu-bauen">Weiter zum Bauen' + I('arrow-right') + '</button>'
-      : '<div class="wb-klein-links">' + (WB.missing(p).length < 4 ? '<button class="kl-link" type="button" data-act="zu-bauen">Schon jetzt bauen</button>' : '') + '<button class="kl-link" type="button" data-act="archive">Idee weglegen</button></div>';
+    if (i < 2) return '<div class="wb-klein-links"><button class="kl-link" type="button" data-act="archive">Idee weglegen</button></div>';
     if (p.phase === 'einsatz') {
       var rv = d['einsatz.review'], reif = !rv || new Date(rv) <= new Date();
       if (ro || (!reif && !this.proj.bilanz)) return '<div class="wb-fragen"><h3>Nächste Bilanz</h3><p class="wb-gross-datum">' + (rv ? F.date(rv, 'short') : 'Noch offen') + '</p>' + (ro ? '' : '<button class="kl-link" type="button" data-act="bilanz">Jetzt ziehen</button>') + '</div>';
@@ -292,63 +291,99 @@
   App.prototype.withRules = function () { return LS.get('rules-in-prompt', '0') === '1'; };
   App.prototype.claudeUrl = function () { var b = this.s.bausteine.filter(function (x) { return x.key === 'claude-link'; })[0], u = (b && b.inhalt) || C.claudeUrl || ''; return /^https:\/\/claude\.ai\//.test(u) ? u : ''; };
   App.prototype.regeln = function () { return this.s.bausteine.filter(function (b) { return b.key !== 'claude-link'; }); };
-  /* In Idee und Beschreiben gehört der Text zum Projekt, danach nur zu dieser Runde */
-  App.prototype.text = function () { var p = this.proj.p; return M.phaseIndex(p.phase) < 2 ? (p.daten['projekt.erzaehlt'] ? this.heute[p.id] || '' : p.daten['idee.idee'] || '') : this.heute[p.id] || ''; };
-  App.prototype.prompt = function () { var p = this.proj.p; return WB.prompt.build(p, {text: this.text(), ziel: this.ziel[p.id], karte: this.karte[p.id], wahl: this.wahl[p.id], mitRegeln: this.withRules()}, {entscheidungen: this.proj.ents || [], bausteine: this.regeln()}); };
+  App.prototype.prompt = function (x) { return WB.prompt.build(this.proj.p, Object.assign({mitRegeln: this.withRules()}, x || {}), {entscheidungen: this.proj.ents || [], bausteine: this.regeln()}); };
   App.prototype.laeuft = function () { return !!this.proj.p.daten['projekt.session'] && !this.proj.weiter; };
-  App.prototype.hausOpt = function () {
-    var p = this.proj.p, d = p.daten, ab = M.phaseIndex(p.phase) >= 2;
-    return {text: this.text(), info: this.proj.info || '', can: this.can(), frage: !ab && d['projekt.erzaehlt'] ? 'Was möchtest du ergänzen?' : '',
-      notiz: p.phase === 'erproben' ? 'Was ist aufgefallen?' : 'Fällt dir noch was ein?'};
-  };
-  /* Bauplatz: links die Auswahl, rechts das Haus. Läuft eine Runde, steht links, was zu tun ist. */
+  App.prototype.ab = function () { return M.phaseIndex(this.proj.p.phase) >= 2; };
+  /* Der Satz links, rechts liest man mit, was Claude bekommt. Läuft eine Runde, steht links, was zu tun ist. */
   App.prototype.bau = function () {
-    var p = this.proj.p, ph = M.phase(p.phase), ab = M.phaseIndex(p.phase) >= 2, r = this.prompt(), o = this.hausOpt(), fehlt = WB.missing(p), titel = ph.titel, text = ph.text, can = this.can();
-    if (this.laeuft()) return this.unterwegs(r, o);
-    if (!ab && p.daten['projekt.erzaehlt'] && fehlt.length) { titel = 'Fast geschafft.'; text = fehlt.length === 1 ? 'Eine Antwort fehlt noch.' : fehlt.length + ' Antworten fehlen noch.'; }
-    return '<div class="wb-leit"><h2>' + esc(titel) + '</h2><p>' + esc(text) + '</p></div>' +
-      '<div class="wb-kasten" data-region="kasten">' + WB.haus.kasten(r, o) + '</div>' +
-      '<div class="wb-platz2"><div class="wb-buehne" data-region="haus">' + WB.haus.haus(r, o) + '</div>' +
-      (can ? '<div class="wb-los"><button class="kl-btn kl-btn--primary wb-lg wb-kopieren" type="button" data-act="copy">' + I('copy') + (this.claudeUrl() ? 'Kopieren und Claude öffnen' : 'Prompt kopieren') + '</button><button class="wb-lesen" type="button" data-act="show">' + I('eye') + 'Lesen</button></div>' : '') + '</div>';
+    var p = this.proj.p, r = this.prompt(), w = r.werte;
+    if (this.laeuft()) return this.unterwegs(r);
+    return '<div class="wb-links"><div data-satz>' + WB.satz.satz(p, w, {auf: this.proj.auf, can: this.can()}) + '</div><div data-wahlbox>' + this.wahlHtml(w) + '</div></div>' + this.blatt(r, true);
   };
-  App.prototype.unterwegs = function (r, o) {
-    var se = this.proj.p.daten['projekt.session'], can = this.can(), u = this.claudeUrl(); o = Object.assign({}, o, {can: false, info: ''});
-    return '<div class="wb-leit"><h2>Jetzt baut ihr in Claude.</h2><p>' + esc(se.karte) + ' · seit ' + esc(F.when(se.seit).replace(/^H/, 'h').replace(/^G/, 'g')) + '</p></div>' +
-      '<div class="wb-kasten wb-kasten--tun"><ol class="wb-tun"><li><span>Prompt in Claude einfügen und loslegen.' + (u ? ' <a class="kl-link" href="' + esc(u) + '" target="_blank" rel="noopener">Claude öffnen</a>' : '') + '</span></li><li><span>Genug für heute? Schreib dort <button class="wb-wort" type="button" data-act="abschluss-copy" title="Kopieren">Feierabend</button></span></li><li><span>Antwort kopieren und zurückkommen.</span></li></ol>' +
+  App.prototype.blatt = function (r, los) {
+    return '<aside class="wb-rechts' + (this.proj.lesen ? ' is-offen' : '') + '" aria-label="Prompt"><button class="wb-rechts__kopf" type="button" data-act="lesen" aria-expanded="' + !!this.proj.lesen + '"><b>Das liest Claude</b>' + I('chevron-down') + '</button><div data-lesen aria-live="off">' + WB.satz.lesen(r, {}) + '</div><div data-los>' + (los ? this.los() : '') + '</div></aside>';
+  };
+  App.prototype.wahlHtml = function (w) { var k = this.proj.auf; return k ? WB.satz.wahl(k, (this.proj.liste = WB.prompt.wahl(this.proj.p, k, w)), w) : ''; };
+  App.prototype.los = function () {
+    if (!this.can()) return ''; var p = this.proj.p, ph = M.phase(p.phase), fehlt = WB.missing(p).length, link = this.claudeUrl();
+    if (this.ab()) return '<button class="kl-btn kl-btn--primary wb-lg wb-kopieren" type="button" data-act="copy">' + I('copy') + (link ? 'Kopieren und Claude öffnen' : 'Prompt kopieren') + '</button>';
+    return '<button class="kl-btn kl-btn--primary wb-lg wb-kopieren" type="button" data-act="' + (fehlt ? 'copy' : 'zu-bauen') + '">' + (fehlt ? I('copy') + 'Rest mit Claude klären' : 'Weiter zum Bauen' + I('arrow-right')) + '</button>' +
+      (fehlt < 4 || p.daten['idee.idee'] ? '<div class="wb-bitten">' + ph.bitten.map(function (b) { return '<button class="kl-link" type="button" data-act="copy" data-bitte="' + b.key + '">' + esc(b.label) + '</button>'; }).join('') + '</div>' : '');
+  };
+  App.prototype.unterwegs = function (r) {
+    var se = this.proj.p.daten['projekt.session'], can = this.can(), u = this.claudeUrl();
+    return '<div class="wb-links"><div class="wb-leit"><h2>Jetzt baut ihr in Claude.</h2><p>' + esc(U.trunc(se.karte, 90)) + ' · seit ' + esc(F.when(se.seit).replace(/^H/, 'h').replace(/^G/, 'g')) + '</p></div>' +
+      '<ol class="wb-tun"><li><span>Prompt in Claude einfügen und loslegen.' + (u ? ' <a class="kl-link" href="' + esc(u) + '" target="_blank" rel="noopener">Claude öffnen</a>' : '') + '</span></li><li><span>Genug für heute? Schreib dort <button class="wb-wort" type="button" data-act="abschluss-copy" title="Kopieren">Feierabend</button></span></li><li><span>Antwort kopieren und zurückkommen.</span></li></ol>' +
       (can ? '<button class="kl-btn kl-btn--primary wb-lg wb-holen" type="button" data-act="holen">' + I('inbox') + 'Ergebnis einfügen</button><div data-perr></div><div class="wb-slot" data-ablage' + (this.proj.vonHand ? '' : ' hidden') + '><textarea data-pastetext rows="1" aria-label="Antwort aus Claude einfügen" placeholder="Hier einfügen (Strg+V)"></textarea></div>' +
-      '<div class="wb-klein-links"><button class="kl-link" type="button" data-act="nochmal">Prompt nochmal kopieren</button><button class="kl-link" type="button" data-act="weiterpacken">Prompt ändern</button><button class="kl-link" type="button" data-act="manual">Selbst aufschreiben</button></div>' : '') + '</div>' +
-      '<div class="wb-platz2"><div class="wb-buehne is-bau" aria-hidden="true" inert>' + WB.haus.haus(r, o) + '<span class="wb-geruest"></span></div></div>';
+      '<div class="wb-klein-links"><button class="kl-link" type="button" data-act="nochmal">Prompt nochmal kopieren</button><button class="kl-link" type="button" data-act="weiterpacken">Satz ändern</button><button class="kl-link" type="button" data-act="manual">Selbst aufschreiben</button></div>' : '') + '</div>' + this.blatt(r, false);
+  };
+  /* Reihenfolge der Lücken; geführt wird zur nächsten, die noch leer ist und noch nicht dran war */
+  App.prototype.naechste = function () {
+    var ks = WB.prompt.satz(this.proj.p).filter(function (t) { return t.luecke; }).map(function (t) { return t.luecke; }), w = WB.prompt.werte(this.proj.p), war = this.proj.war = this.proj.war || {}, ab = this.ab();
+    function leer(k) { return M.luecken[k].viele ? !w[k].length : !w[k]; }
+    return ks.filter(function (k) { return leer(k) && !war[k] && !(ab && M.luecken[k].frei); })[0] || '';
+  };
+  App.prototype.setz = function (k, t) {
+    var p = this.proj.p, d = p.daten; t = String(t || '').trim().replace(/\.$/, '');
+    if (!this.ab()) { d['klaeren.' + M.luecken[k].feld] = t; this.queue(p, ['daten:klaeren.' + M.luecken[k].feld]); return; }
+    var w = WB.prompt.werte(p), s = Object.assign({}, d['projekt.satz'] || {});
+    if (k === 'art' && t !== w.art) { s = {art: t, was: ''}; if (this.proj.war) delete this.proj.war.was; }
+    else { if (s.art == null) s.art = w.art; if (s.was == null) s.was = w.was; if (k === 'was' && t !== s.was) { var tr = WB.prompt.vorschlaege(p).filter(function (x) { return x.titel === t && x.fertig; })[0]; if (tr) s.klappt = tr.fertig; else if (WB.prompt.vorschlaege(p).some(function (x) { return x.titel === s.was; })) delete s.klappt; } s[k] = t; }
+    d['projekt.satz'] = s; this.queue(p, ['daten:projekt.satz']);
+  };
+  App.prototype.dazu = function (k, t, x) {
+    var p = this.proj.p, d = p.daten; t = String(t || '').trim(); if (!t) return;
+    if (k === 'achte') { if (x && x.merkmal) return this.merkmal(x.merkmal, true); var m = M.erkenne(t).filter(function (y) { return M.flags(d).indexOf(y) < 0; })[0]; if (m && t.length < 22) return this.merkmal(m, true); d['projekt.achte'] = (d['projekt.achte'] || []).concat([t]); return this.queue(p, ['daten:projekt.achte']); }
+    if (this.ab()) { d['projekt.notizen'] = (d['projekt.notizen'] || []).concat([{t: t, am: U.iso()}]); return this.queue(p, ['daten:projekt.notizen']); }
+    d['idee.idee'] = ((d['idee.idee'] || '') + ' ' + t).trim(); this.queue(p, ['daten:idee.idee']);
   };
   App.prototype.bauBind = function () {
-    var self = this, box = this.host.querySelector('[data-region="bau"]'), p = this.proj.p, id = p.id; if (!box || box._st) return; box._st = true;
-    function wahl(k, an) { (self.wahl[id] = self.wahl[id] || {})[k] = an; }
-    function stein(k) { return self.prompt().steine.filter(function (x) { return x.key === k; })[0]; }
-    WB.haus.bind(box, {
-      karte: function (k) { self.karte[id] = k; delete self.ziel[id]; self.proj.info = ''; },
-      info: function (k) { self.proj.info = self.proj.info === k ? '' : k; },
-      rein: function (k) { var x = stein(k); wahl(x.nkey || x.key, true); },
-      raus: function (k, frage) { var x = stein(k), geht = x && (x.merkmal || x.weg); if (frage) return !!geht; if (!geht) return; if (x.merkmal) self.merkmal(x.merkmal, false); else wahl(x.nkey || x.key, false); },
-      merkmal: function (k) { self.merkmal(k, true); },
-      notizWeg: function (i) { p.daten['projekt.notizen'] = (p.daten['projekt.notizen'] || []).filter(function (x, n) { return n !== i; }); self.queue(p, ['daten:projekt.notizen']); },
-      zeichne: function (held) { self.bauNeu(held); }
+    var self = this, pr = this.proj, box = this.host.querySelector('[data-region="bau"]'), p = pr.p; if (!box || box._st) return; box._st = true;
+    if (pr.frisch && !this.laeuft() && this.can()) { pr.war = {}; pr.auf = this.naechste(); if (pr.auf) this.region('bau'); }
+    var los = WB.satz.binden(box, {
+      offen: function () { return pr.auf || ''; }, liste: function () { return pr.liste || []; },
+      auf: function (k) { pr.auf = k; pr.text = null; if (k) (pr.war = pr.war || {})[k] = true; self.bauNeu(true); },
+      schreib: function (k, t) { pr.text = t; if (!M.luecken[k].viele) self.setz(k, t); if (k !== 'achte') self.mitlesen(t); self.bauNeu(); },
+      fertig: function (still) { var k = pr.auf, t = pr.text; pr.text = null; if (!k || t == null) return; if (M.luecken[k].viele) { self.dazu(k, t); self.bauNeu(true); } self.flush(p); if (!still) self.region('lauf'); },
+      nimm: function (k, x) { pr.text = null; if (M.luecken[k].viele) self.dazu(k, x.k, x); else self.setz(k, x.k); self.mitlesen(x.p); if (k === 'achte' || k === 'dazu') { self.bauNeu(true); } else { pr.auf = self.naechste(); if (pr.auf) pr.war[pr.auf] = true; self.bauNeu(true); } self.region('lauf'); },
+      weiter: function () { var k = self.naechste(); pr.auf = k; if (k) pr.war[k] = true; self.bauNeu(true); },
+      weg: function (k, i) {
+        var x = WB.prompt.werte(p)[k][i], d = p.daten; if (!x) return;
+        if (x.merkmal) self.merkmal(x.merkmal, false);
+        else if (x.idee) { d['idee.idee'] = ''; self.queue(p, ['daten:idee.idee']); }
+        else if (x.eigen) { d['projekt.achte'] = (d['projekt.achte'] || []).filter(function (t) { return t !== x.k; }); self.queue(p, ['daten:projekt.achte']); }
+        else { d['projekt.notizen'] = d['projekt.notizen'].filter(function (n, j) { return j !== x.notiz; }); self.queue(p, ['daten:projekt.notizen']); }
+        self.bauNeu(true);
+      },
+      probe: function (x) { self.probe(x); }
     });
-    if (this.proj.frisch && !this.laeuft()) WB.haus.aufbauen(box);
+    if (pr.frisch && pr.auf) setTimeout(function () { if (self.proj === pr) los(); }, 60);
   };
-  App.prototype.bauNeu = function (held) {
-    var box = this.host.querySelector('[data-region="bau"]'); if (!box || !this.proj || this.laeuft()) return;
-    var r = this.prompt(), o = this.hausOpt(); WB.haus.tausche(box, {kasten: WB.haus.kasten(r, o), haus: WB.haus.haus(r, o)}, held);
+  App.prototype.bauNeu = function (auchWahl) {
+    var h = this.host, box = h.querySelector('[data-satz]'); if (!box || !this.proj || this.laeuft()) return; var p = this.proj.p, r = this.prompt(), w = r.werte;
+    WB.satz.tausche(box, WB.satz.satz(p, w, {auf: this.proj.auf, can: this.can()})); if (auchWahl) h.querySelector('[data-wahlbox]').innerHTML = this.wahlHtml(w);
+    h.querySelector('[data-lesen]').innerHTML = WB.satz.lesen(r, {}); var lo = h.querySelector('[data-los]'), neu = this.los(), t = document.createElement('div'); t.innerHTML = neu; if (lo.innerHTML !== t.innerHTML) lo.innerHTML = neu; /* sonst ginge ein laufender Klick verloren */
+  };
+  /* Beim Überfahren einer Wahl sieht man rechts schon, was sie bewirkt */
+  App.prototype.probe = function (x) {
+    var el = this.host.querySelector('[data-lesen]'), k = this.proj && this.proj.auf; if (!el || !this.proj || this.laeuft()) return;
+    if (!x || !k) { el.innerHTML = WB.satz.lesen(this.prompt(), {}); return; }
+    var w = WB.prompt.werte(this.proj.p); if (M.luecken[k].viele) w[k] = w[k].concat([x]); else w[k] = x.k;
+    if (k === 'was' && this.ab()) { var tr = WB.prompt.vorschlaege(this.proj.p).filter(function (v) { return v.titel === x.k && v.fertig; })[0]; if (tr) w.klappt = tr.fertig; }
+    el.innerHTML = WB.satz.lesen(this.prompt({werte: w}), {probe: k});
   };
   /* Besonderheit setzen oder als unzutreffend merken, damit sie nicht wieder von selbst kommt */
   App.prototype.merkmal = function (k, an) {
     var p = this.proj.p, d = p.daten, f = M.flags(d).filter(function (x) { return x !== k; }), nein = (d['projekt.nein'] || []).filter(function (x) { return x !== k; });
     d['klaeren.besonderheiten'] = an ? f.concat([k]) : f; d['projekt.nein'] = an ? nein : nein.concat([k]); this.queue(p, ['daten:klaeren.besonderheiten', 'daten:projekt.nein']); this.region('lauf');
   };
-  /* Beim Schreiben mitlesen: „per Mail schicken“ legt den Baustein „Nachrichten“ dazu */
+  /* Beim Schreiben mitlesen: „per Mail schicken“ ergänzt „Achte auf Nachrichten nach draußen“ */
   App.prototype.mitlesen = function (t) {
-    var p = this.proj.p, d = p.daten, nein = d['projekt.nein'] || [], alt = M.flags(d), von = this.proj.erkannt || [], neu = M.erkenne(t).filter(function (k) { return nein.indexOf(k) < 0; });
-    var basis = alt.filter(function (k) { return von.indexOf(k) < 0 || neu.indexOf(k) >= 0; }), dazu = neu.filter(function (k) { return basis.indexOf(k) < 0; });
-    this.proj.erkannt = von.filter(function (k) { return neu.indexOf(k) >= 0; }).concat(dazu); var jetzt = basis.concat(dazu);
-    if (jetzt.slice().sort().join() !== alt.slice().sort().join()) { d['klaeren.besonderheiten'] = jetzt; this.queue(p, ['daten:klaeren.besonderheiten']); this.region('lauf'); }
+    var p = this.proj.p, d = p.daten, w = WB.prompt.werte(p), nein = d['projekt.nein'] || [], alt = M.flags(d), von = this.proj.erkannt || [];
+    var ganz = [t, this.ab() ? '' : ['wer', 'was', 'heute', 'klappt'].map(function (k) { return w[k] + ' ' + WB.prompt.lang(k, w[k], p, w); }).join(' ') + ' ' + (d['idee.idee'] || '')].join(' ');
+    var neu = M.erkenne(ganz).filter(function (k) { return nein.indexOf(k) < 0; }), basis = alt.filter(function (k) { return von.indexOf(k) < 0 || neu.indexOf(k) >= 0; }), plus = neu.filter(function (k) { return basis.indexOf(k) < 0; });
+    this.proj.erkannt = von.filter(function (k) { return neu.indexOf(k) >= 0; }).concat(plus); var jetzt = basis.concat(plus);
+    if (jetzt.slice().sort().join() !== alt.slice().sort().join()) { d['klaeren.besonderheiten'] = jetzt; this.queue(p, ['daten:klaeren.besonderheiten']); }
   };
 
   /* ---------------------------------------------------------------- Speichern */
@@ -431,8 +466,8 @@
     });
   };
   App.prototype.dlgNew = function () {
-    this.dialog('wb-new', '<dialog class="kl-dialog" id="wb-new" aria-labelledby="wb-new-t">' + head('wb-new', 'Was hast du vor?') +
-      '<form class="kl-dialog__body kl-form" method="dialog" id="wb-new-f"><textarea class="kl-textarea wb-neu-text" name="text" rows="4" required aria-labelledby="wb-new-t" placeholder="Zum Beispiel: Räume buchen, ohne fünf Mails zu schreiben"></textarea></form>' +
+    this.dialog('wb-new', '<dialog class="kl-dialog" id="wb-new" aria-labelledby="wb-new-t">' + head('wb-new', 'Was willst du bauen?') +
+      '<form class="kl-dialog__body kl-form" method="dialog" id="wb-new-f"><textarea class="kl-textarea wb-neu-text" name="text" rows="4" required aria-labelledby="wb-new-t" placeholder="eine Anmeldung für Ferienfreizeiten"></textarea></form>' +
       '<div class="kl-dialog__foot"><button class="kl-btn" type="button" data-kl-close>Abbrechen</button><button class="kl-btn kl-btn--primary" type="submit" form="wb-new-f">Los geht’s</button></div></dialog>');
   };
   App.prototype.create = async function (data) {
@@ -491,7 +526,7 @@
   };
   App.prototype.apply = async function (r, btn) {
     var p = this.proj.p, pr = this.proj, d = p.daten, keys = this.pending.slice(), labels = [], self = this; this.pending = []; clearTimeout(this.saveT);
-    var vorher = {daten: JSON.stringify(d), version: p.version, phase: p.phase, titel: p.titel, kurz: p.kurz, text: this.heute[p.id], karte: this.karte[p.id], neu: []}, meint = {}, zeilen = [];
+    var vorher = {daten: JSON.stringify(d), version: p.version, phase: p.phase, titel: p.titel, kurz: p.kurz, neu: []}, meint = {}, zeilen = [];
     if (btn) { btn.classList.add('is-busy'); btn.disabled = true; }
     function setz(k, v) { d[k] = v; keys.push('daten:' + k); }
     if (r.stand && M.phaseIndex(p.phase) >= 2) setz('bauen.stand', r.stand);
@@ -501,9 +536,10 @@
     if (r.repo && !d['bauen.repo']) setz('bauen.repo', r.repo);
     if ((r.notizen || []).length) { setz('projekt.notizen', (d['projekt.notizen'] || []).filter(function (n) { return r.notizen.indexOf(n.t) < 0; })); zeilen.push('Erledigt: ' + r.notizen.join(', ')); }
     if (d['projekt.session']) setz('projekt.session', null);
+    if (d['projekt.satz']) setz('projekt.satz', null);
     if (r.version && !/^0?\.?0$/.test(r.version)) { p.version = r.version; keys.push('version'); }
     (r.felder || []).forEach(function (f) { setz(f.key, f.neu); labels.push((M.steckbrief.filter(function (x) { return 'klaeren.' + x.key === f.key; })[0] || f).label); });
-    if (labels.length) { setz('projekt.erzaehlt', true); zeilen.push('Beschreibung ergänzt: ' + labels.join(', ')); }
+    if (labels.length) { zeilen.push('Beschreibung ergänzt: ' + labels.join(', ')); }
     if (d['projekt.autotitel'] && r.titel) { p.titel = r.titel; keys.push('titel'); setz('projekt.autotitel', false); }
     if (r.kurz && (!p.kurz || vorher.daten.indexOf('"projekt.autotitel":true') >= 0)) { p.kurz = r.kurz; keys.push('kurz'); }
     var mk = (r.merkmale || []).filter(function (k) { return M.flags(d).indexOf(k) < 0 && (d['projekt.nein'] || []).indexOf(k) < 0; }); if (mk.length) { setz('klaeren.besonderheiten', M.flags(d).concat(mk)); zeilen.push('Neu dabei: ' + mk.map(function (k) { return M.merkmal(k).kurz; }).join(', ')); }
@@ -517,7 +553,6 @@
       var s = await this.store.add('sessions', {projektId: p.id, phase: vorher.phase, typ: p.version || '', zusammenfassung: r.stand || (labels.length ? 'Beschreibung ergänzt.' : 'Runde'), naechstes: wt.length ? wt[0].titel : '', aenderungen: [r.geprueft ? 'Geprüft: ' + r.geprueft : '', labels.join(', ')].filter(Boolean).join(' · '), roh: r.raw || ''});
       s.autor = s.autor || this.info.user.name; (pr.sess = pr.sess || []).push(s); this.s.sessions.push(s); vorher.neu.push(['sessions', s.id]);
       var dl = document.getElementById('wb-paste'); if (dl) dl.close();
-      delete this.heute[p.id]; delete this.karte[p.id]; delete this.ziel[p.id]; delete this.wahl[p.id];
       if (r.geprueft) zeilen.unshift('Geprüft: ' + r.geprueft); if ((r.warnings || []).length) zeilen.push(r.warnings.join(' '));
       this.proj = {p: p, tab: 'verlauf', ents: pr.ents, sess: pr.sess, frisch: true, meint: meint, vorher: vorher, neues: {version: vorher.version !== p.version ? p.version : '', titel: fertig ? 'Die Beschreibung steht. Jetzt wird gebaut.' : r.stand || 'Übernommen.', zeilen: zeilen}};
       this.render(); this.proj.frisch = false; W.scrollTo({top: 0, behavior: 'smooth'});
@@ -531,7 +566,7 @@
     for (var i = 0; i < v.neu.length; i++) await this.store.remove(v.neu[i][0], v.neu[i][1]);
     var weg = function (l, k) { return (l || []).filter(function (x) { return !v.neu.some(function (n) { return n[0] === k && n[1] === x.id; }); }); };
     this.proj.ents = weg(this.proj.ents, 'entscheidungen'); this.proj.sess = weg(this.proj.sess, 'sessions'); this.s.sessions = weg(this.s.sessions, 'sessions');
-    if (v.text) this.heute[p.id] = v.text; if (v.karte) this.karte[p.id] = v.karte; this.proj.neues = null; this.proj.meint = {}; this.render(); K.toast('Rückgängig gemacht.', {type: 'ok'});
+    this.proj.neues = null; this.proj.meint = {}; this.render(); K.toast('Rückgängig gemacht.', {type: 'ok'});
   };
 
   /* ================================================================ Grundsätze */
@@ -560,12 +595,11 @@
 
   /* ================================================================ So arbeiten wir */
   App.prototype.vHow = function () {
-    var demo = {id: 0, titel: 'Raumbuchung', phase: 'bauen', version: '0.2', daten: {'klaeren.problem': 'x', 'bauen.stand': 'x', 'klaeren.besonderheiten': ['personendaten', 'mobil'], 'projekt.notizen': [{t: 'Suche nach Etage'}], 'bauen.weiter': [{titel: 'Buchen in drei Klicks', fertig: 'eine Buchung unter einer Minute dauert'}]}};
-    var r = WB.prompt.build(demo, {}, {}), h = '<div class="wb-ablauf"><div class="wb-leit"><h2>Dein Prompt ist ein kleines Haus.</h2></div><div class="wb-erklaer"><div class="wb-buehne" aria-hidden="true" inert>' + WB.haus.haus(r, {can: false}) + '</div><dl>' +
-      [['Dach', 'Woran du merkst, dass es klappt.'], ['Notizen', 'Was dir zwischendurch einfällt.'], ['Heute', 'Was in dieser Runde dran ist.'], ['Besonderheiten', 'Worauf Claude achten muss. Meist erkennt die Werkbank das selbst.'], ['Fundament', 'Was Claude schon weiß.']].map(function (x) { return '<div><dt>' + x[0] + '</dt><dd>' + x[1] + '</dd></div>'; }).join('') + '</dl></div>' +
-      '<div class="wb-leit"><h2>Eine Runde.</h2></div><ol class="wb-drei">' + [['copy', 'Kopieren', 'Baustein auswählen, Prompt kopieren.'], ['hammer', 'Bauen', 'In Claude einfügen und loslegen. Am Ende schreibst du „Feierabend“.'], ['inbox', 'Mitbringen', 'Antwort einfügen. Die Werkbank merkt sich alles und legt Vorschläge fürs nächste Mal bereit.']].map(function (x) { return '<li>' + I(x[0]) + '<div><h3>' + x[1] + '</h3><p>' + x[2] + '</p></div></li>'; }).join('') + '</ol>' +
-      '<div class="wb-leit"><h2>Von der Idee zur App.</h2></div><ol class="wb-fuenf">' + M.phases.map(function (ph) { return '<li><h3>' + esc(ph.label) + '</h3><p>' + esc(ph.kurz) + '</p></li>'; }).join('') + '</ol>';
-    return h + '<div class="wb-leit"><h2>Runden ' + new Date().getFullYear() + '</h2></div><div class="wb-monate"><div data-months></div></div></div>';
+    var demo = {id: 0, titel: 'Raumbuchung', phase: 'klaeren', daten: {'klaeren.fuerwen': 'mein Team', 'klaeren.bedarfe': 'eine Buchung', 'klaeren.problem': 'läuft alles per Mail', 'klaeren.fertig': 'es schnell geht', 'klaeren.nicht': 'Statistik', 'klaeren.besonderheiten': ['mobil'], 'idee.idee': 'Es sind zwölf Räume.'}}, r = WB.prompt.build(demo, {}, {});
+    return '<div class="wb-ablauf"><div class="wb-leit"><h2>Aus einem Satz wird ein guter Auftrag.</h2><p>Du füllst die Lücken. Zu jeder Wahl kennt die Werkbank die genaue Anforderung.</p></div><div class="wb-bau wb-bau--zeig"><div class="wb-links">' + WB.satz.satz(demo, r.werte, {can: false}) + '</div><aside class="wb-rechts is-offen"><div class="wb-rechts__kopf"><b>Das liest Claude</b></div>' + WB.satz.lesen(r, {}) + '</aside></div>' +
+      '<div class="wb-leit"><h2>Eine Runde.</h2></div><ol class="wb-drei">' + [['copy', 'Kopieren', 'Satz ansehen, Prompt kopieren.'], ['hammer', 'Bauen', 'In Claude einfügen und loslegen. Am Ende schreibst du „Feierabend“.'], ['inbox', 'Mitbringen', 'Antwort einfügen. Der nächste Satz steht dann schon bereit.']].map(function (x) { return '<li>' + I(x[0]) + '<div><h3>' + x[1] + '</h3><p>' + x[2] + '</p></div></li>'; }).join('') + '</ol>' +
+      '<div class="wb-leit"><h2>Von der Idee zur App.</h2></div><ol class="wb-fuenf">' + M.phases.map(function (ph) { return '<li><h3>' + esc(ph.label) + '</h3><p>' + esc(ph.kurz) + '</p></li>'; }).join('') + '</ol>' +
+      '<div class="wb-leit"><h2>Runden ' + new Date().getFullYear() + '</h2></div><div class="wb-monate"><div data-months></div></div></div>';
   };
 
   /* ================================================================ Verwaltung */
@@ -662,7 +696,7 @@
       var run = async function () {
         if (f.id === 'wb-new-f') {
           var tx = String(fd.get('text')).trim(); if (!tx) return;
-          var p = await self.create({titel: WB.titelAus(tx), kurz: U.trunc(tx.split(/\n/)[0], 90), daten: {'idee.idee': tx, 'projekt.autotitel': true, 'klaeren.besonderheiten': M.erkenne(tx)}});
+          var p = await self.create({titel: WB.titelAus(tx), kurz: U.trunc(tx.split(/\n/)[0], 90), daten: Object.assign(tx.length <= 70 && !/[.!?\n]./.test(tx) ? {'klaeren.bedarfe': tx.replace(/^(ich|wir)\s+(möchten?|wollen|will|brauchen?|bräuchten?|hätten? gern[e]?)\s+/i, '').replace(/\.$/, '')} : {'idee.idee': tx}, {'projekt.autotitel': true, 'klaeren.besonderheiten': M.erkenne(tx)})});
           document.getElementById('wb-new').close(); self.go('#wb/projekt/' + p.id);
         } else if (f.id === 'wb-dec-f') {
           var en = await self.store.add('entscheidungen', {projektId: self.proj.p.id, phase: self.proj.p.phase, titel: String(fd.get('titel')).trim(), begruendung: String(fd.get('grund') || '').trim(), quelle: 'Manuell'});
@@ -675,8 +709,6 @@
           document.getElementById('wb-bst').close(); self.render();
         } else if (f.id === 'wb-man-f') {
           await self.apply({stand: String(fd.get('stand')).trim(), version: String(fd.get('version') || '').trim().replace(/^v/i, ''), naechstes: String(fd.get('naechstes') || '').trim()}, btn);
-        } else if (f.id === 'wb-notiz-f') {
-          var nt = String(fd.get('t') || '').trim(); if (!nt) return; self.notiz(nt); f.reset(); return;
         } else if (f.id === 'wb-link-f') {
           var url = String(fd.get('url') || '').trim(), lb = self.s.bausteine.filter(function (x) { return x.key === 'claude-link'; })[0]; if (url && !/^https:\/\/claude\.ai\//.test(url)) throw new Error('Der Link beginnt mit https://claude.ai/.');
           if (lb) { lb.inhalt = url; lb.etag = await self.store.update('bausteine', lb, lb.etag || '*'); } else if (url) self.s.bausteine.push(await self.store.add('bausteine', {name: 'Link zum Claude-Projekt', key: 'claude-link', inhalt: url, aktiv: false, version: 1, sort: 999, phasen: []}));
@@ -689,11 +721,6 @@
     host.addEventListener('input', function (e) {
       var t = e.target;
       if (t.matches('[data-filter="q"]')) { self.s.q = t.value; return self.redrawBoard(); }
-      if (t.hasAttribute('data-text') && self.proj) {
-        var tp = self.proj.p; if (M.phaseIndex(tp.phase) < 2 && !tp.daten['projekt.erzaehlt']) { tp.daten['idee.idee'] = t.value; self.queue(tp, ['daten:idee.idee']); } else self.heute[tp.id] = t.value;
-        self.mitlesen(t.value); return self.bauNeu();
-      }
-      if (t.hasAttribute('data-ziel') && self.proj) { self.ziel[self.proj.p.id] = t.value; return self.bauNeu(); }
       if (t.hasAttribute('data-pastetext')) { if (/"(stand|weiter|naechstes|beschreibung)"/.test(t.value)) self.checkPaste(); return; }
       if (t.type === 'checkbox' || t.tagName === 'SELECT') return;
       if (t.hasAttribute('data-f')) return self.onField(t);
@@ -734,10 +761,6 @@
     host.addEventListener('drop', function (e) { var z = e.target.closest && e.target.closest('[data-drop]'); if (!z) return; e.preventDefault(); var id = +e.dataTransfer.getData('text/plain'); if (id) self.move(id, z.getAttribute('data-drop')).catch(function (err) { self.err(err); }); });
   };
 
-  App.prototype.notiz = function (t) {
-    var p = this.proj.p, k = 'projekt.notizen'; p.daten[k] = (p.daten[k] || []).concat([{t: t, am: U.iso()}]); this.queue(p, ['daten:' + k]);
-    this.bauNeu();
-  };
   /* Vorwärts nur nach Rückfrage, wenn noch etwas offen ist */
   App.prototype.okToMove = async function (p, to) {
     var a = M.phaseIndex(p.phase), b = M.phaseIndex(to), open = [];
@@ -755,7 +778,7 @@
   App.prototype.setPhase = async function (to) {
     var p = this.proj.p; if (p.phase === to) return;
     if (!(await this.okToMove(p, to))) return this.render();
-    p.phase = to; delete this.karte[p.id]; delete this.ziel[p.id]; this.proj.info = ''; this.proj.neues = null; this.proj.frisch = true; var ks = ['phase'];
+    p.phase = to; if (p.daten['projekt.satz']) p.daten['projekt.satz'] = null; this.proj.auf = ''; this.proj.war = {}; this.proj.neues = null; this.proj.frisch = true; var ks = ['phase', 'daten:projekt.satz'];
     if (to === 'einsatz') { if (!p.daten['einsatz.review']) { p.daten['einsatz.review'] = in6(); ks.push('daten:einsatz.review'); } if (!p.daten['einsatz.betreut'] && p.verantwortlich) { p.daten['einsatz.betreut'] = p.verantwortlich; ks.push('daten:einsatz.betreut'); } }
     if (await this.persist(p, ks)) K.toast(M.phase(to).label + '.', {type: 'ok'});
     this.render(); this.proj.frisch = false;
@@ -792,22 +815,22 @@
       case 'zurueck': return this.zurueck();
       case 'neues-zu': this.proj.neues = null; return this.region('neues');
       case 'weiterpacken': this.proj.weiter = true; this.region('bau'); return;
-      case 'nochmal': return (await U.copy(this.prompt().text)) ? K.toast('Prompt kopiert.', {type: 'ok'}) : this.dlgPrompt();
+      case 'nochmal': var nb = p.daten['projekt.session'].bitte; return (await U.copy(this.prompt({bitte: nb && M.phase(p.phase).bitten.filter(function (b) { return b.key === nb; })[0]}).text)) ? K.toast('Prompt kopiert.', {type: 'ok'}) : this.dlgPrompt();
       case 'abschluss-copy': return (await U.copy(WB.prompt.abschluss())) ? K.toast('Kopiert. In Claude einfügen.', {type: 'ok'}) : K.toast('Schreib in Claude „Feierabend“.');
+      case 'lesen': this.proj.lesen = !this.proj.lesen; var rl = this.host.querySelector('.wb-rechts'); rl.classList.toggle('is-offen', this.proj.lesen); el.setAttribute('aria-expanded', this.proj.lesen); return;
       case 'copy':
-        var nf = this.host.querySelector('#wb-notiz-f input'); if (nf && nf.value.trim()) { this.notiz(nf.value.trim()); nf.value = ''; }
-        this.flush(p); var pm = this.prompt(), url = this.claudeUrl(), pr = this.proj;
+        var bk = el.getAttribute('data-bitte'), bitte = bk && M.phase(p.phase).bitten.filter(function (b) { return b.key === bk; })[0];
+        this.proj.auf = ''; this.flush(p); var pm = this.prompt({bitte: bitte}), url = this.claudeUrl(), pr = this.proj;
         if (await U.copy(pm.text)) {
           if (el.closest('dialog')) return K.toast('Prompt kopiert.', {type: 'ok'});
-          p.daten['projekt.session'] = {seit: U.iso(), karte: pm.karte.gross && this.text().trim() ? U.trunc(this.text().trim().replace(/\s+/g, ' '), 70) : pm.karte.label}; var sk = ['daten:projekt.session'];
+          p.daten['projekt.session'] = {seit: U.iso(), karte: pm.name.charAt(0).toUpperCase() + pm.name.slice(1), bitte: bk || ''}; var sk = ['daten:projekt.session'];
           if (p.phase === 'idee') { p.phase = 'klaeren'; sk.push('phase'); }
-          this.queue(p, sk); pr.weiter = false; pr.neues = null; pr.info = ''; this.region('neues'); WB.haus.fertig(this.host);
+          this.queue(p, sk); pr.weiter = false; pr.neues = null; var kn = this.host.querySelector('.wb-kopieren'); if (kn) { kn.innerHTML = I('check') + 'Kopiert'; kn.classList.add('is-kopiert'); }
           if (url) W.open(url, '_blank', 'noopener');
-          setTimeout(function () { if (self.proj === pr && self.view === 'projekt') { self.render(); } }, 1000);
+          setTimeout(function () { if (self.proj === pr && self.view === 'projekt') { self.render(); W.scrollTo({top: 0}); } }, 700);
           return;
         }
         this.dlgPrompt(); var ta = document.querySelector('[data-prompttext]'); ta.focus(); ta.select(); return K.toast('Bitte mit Strg+C kopieren.');
-      case 'show': return this.dlgPrompt();
       case 'manual': return this.dlgManual();
       case 'dec-new':
         this.dialog('wb-dec', '<dialog class="kl-dialog" id="wb-dec" aria-labelledby="wb-dec-t">' + head('wb-dec', 'Entscheidung festhalten') + '<form class="kl-dialog__body kl-form" method="dialog" id="wb-dec-f"><label class="kl-field"><span class="kl-field__label">Entscheidung</span><input class="kl-input" name="titel" required maxlength="250"></label><label class="kl-field"><span class="kl-field__label">Warum</span><textarea class="kl-textarea" name="grund" rows="2"></textarea></label></form><div class="kl-dialog__foot"><button class="kl-btn" type="button" data-kl-close>Abbrechen</button><button class="kl-btn kl-btn--primary" type="submit" form="wb-dec-f">Festhalten</button></div></dialog>');

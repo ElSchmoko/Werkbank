@@ -6,7 +6,7 @@
   'use strict';
   var WB = W.WB = W.WB || {};
   var M = WB.method;
-  WB.version = '4.1.0-entwurf';
+  WB.version = '4.2.0-entwurf';
 
   /* ------------------------------------------------------------------ Konfiguration */
   var C = WB.config = Object.assign({
@@ -16,7 +16,7 @@
       projekte: 'WB_Projekte', entscheidungen: 'WB_Entscheidungen', sessions: 'WB_Sessions',
       bausteine: 'WB_Bausteine', ideen: 'WB_Ideen', portfolio: 'WB_Portfolio'
     },
-    demoKey: 'werkbank-demo-v5',
+    demoKey: 'werkbank-demo-v6',
     look: 'karton',           /* karton | klar | papier */
     bilder: 'SiteAssets/werkbank/bilder',  /* Ordner für Bildschirmfotos, auf der Website der Werkbank */
     portalUrl: null           /* Adresse der Projekte-Seite im Intranet, für Links */
@@ -415,69 +415,98 @@
     return (bausteine || []).filter(function (b) { return b.aktiv; }).sort(function (a, b) { return (a.sort || 0) - (b.sort || 0); })
       .map(function (b) { return '## ' + b.name + '\n' + b.inhalt.trim(); }).join('\n\n');
   };
-  /* Bausteine zur Auswahl: zuerst Claudes Vorschläge vom letzten Mal, dann die festen des Schritts */
-  P.karten = function (p) {
-    var ph = M.phase(p.phase) || M.phases[0], d = p.daten || {}, w = [];
-    if (M.phaseIndex(p.phase) >= 2) {
-      w = (Array.isArray(d['bauen.weiter']) ? d['bauen.weiter'] : []).slice(0, 3);
-      if (!w.length && val(d, 'bauen.naechstes')) w = [{titel: val(d, 'bauen.naechstes')}];
-    }
-    w = w.map(function (x, i) { return {key: 'w' + i, label: String(x.titel).replace(/\.$/, ''), fertig: x.fertig || '', vorschlag: true, auftrag: ''}; });
-    var fest = ph.karten.filter(function (k) { return !k.nurAnfang || (!w.length && !val(d, 'bauen.stand')); }), vor = '';
-    if (p.phase === 'einsatz' && d['einsatz.review'] && new Date(d['einsatz.review']) <= new Date()) vor = 'review';
-    if (p.phase === 'erproben' && (d['projekt.notizen'] || []).length) vor = 'feedback';
-    return vor ? fest.filter(function (k) { return k.key === vor; }).concat(w, fest.filter(function (k) { return k.key !== vor; })) : w.concat(fest);
+  /* Der Satz eines Schritts als Liste: Text oder {luecke} */
+  P.satz = function (p) {
+    return M.saetze[(M.phase(p.phase) || M.phases[0]).satz].split(/(@\w+)/).filter(Boolean).map(function (t) { return t.charAt(0) === '@' ? {luecke: t.slice(1)} : t; });
   };
-  P.karte = function (p, key) { var ks = P.karten(p); return ks.filter(function (k) { return k.key === key; })[0] || ks[0]; };
-  P.steckbrief = function (d) { return M.steckbrief.map(function (f) { var v = val(d, 'klaeren.' + f.key); return v ? f.label + ': ' + v.replace(/\s*\n+\s*/g, ' / ') : ''; }).filter(Boolean).concat(val(d, 'klaeren.abweichungen') ? ['Technik: ' + val(d, 'klaeren.abweichungen')] : []).join('\n'); };
-  /* Steine, aus denen das Haus besteht. reihe: grund (was Claude weiß) | wand (Besonderheiten) | oben (Notizen).
-     text = Zeile im Prompt, hilfe = was man beim Antippen liest, weg = lässt sich für heute weglassen, aus = liegt gar nicht erst dabei */
-  P.steine = function (p, ctx, mitRegeln) {
-    ctx = ctx || {}; var d = p.daten || {}, out = [], ab = M.phaseIndex(p.phase) >= 2, repo = val(d, 'bauen.repo'), datei = ab && repo && d['projekt.datei'];
-    function add(key, reihe, label, icon, text, hilfe, x) { if (text || (x && x.leer)) out.push(Object.assign({key: key, reihe: reihe, label: label, icon: icon, text: text, hilfe: hilfe || text}, x || {})); }
-    if (!ab) M.steckbrief.slice(0, 3).forEach(function (f) { var v = val(d, 'klaeren.' + f.key); add('s.' + f.key, 'grund', f.label, '', v, v, {feld: f, leer: !v}); });
-    else {
-      var sb = P.steckbrief(d);
-      if (datei) add('datei', 'grund', 'Projektwissen', 'bookmark', 'Zuerst lesen: PROJEKT.md in ' + repo, 'Claude liest zuerst die Datei PROJEKT.md auf GitHub. Dort steht alles, was bisher vereinbart ist.', {weg: true});
-      else add('steckbrief', 'grund', 'Beschreibung', 'bookmark', sb && '## Beschreibung\n' + sb + (repo ? '\nLeg daraus PROJEKT.md in ' + repo + ' an.' : ''), sb, {weg: true});
-      add('stand', 'grund', 'Stand' + (p.version ? ' ' + p.version : ''), 'layers', val(d, 'bauen.stand') && 'Stand: ' + val(d, 'bauen.stand'), val(d, 'bauen.stand'), {weg: true});
-      var ents = (ctx.entscheidungen || []).slice().sort(function (a, b) { return new Date(b.erstellt) - new Date(a.erstellt); }).slice(0, 5).map(function (e) { return e.titel; }).join(' · ');
-      if (!datei) add('entscheidungen', 'grund', 'Entschieden', 'check', ents && 'Entschieden: ' + ents, ents, {weg: true});
-    }
-    WB.merkmale(p).forEach(function (x) { add('m.' + x.m.key, 'wand', x.m.kurz, x.m.icon, x.zeile, x.m.hilfe, {merkmal: x.m.key, offen: x.offen}); });
-    var pr = ab ? WB.laufzettel(p).filter(function (i) { return !i.done && !i.mensch; }) : [];
-    if (pr.length) add('pruefen', 'wand', 'Mitprüfen', 'list', 'Bitte mitprüfen: ' + pr.map(function (i) { return i.kurz; }).join(', ') + '.', 'Claude prüft nebenbei: ' + pr.map(function (i) { return i.label; }).join(', ') + '.', {weg: true});
-    (Array.isArray(d['projekt.notizen']) && ab ? d['projekt.notizen'] : []).forEach(function (n, i) { add('n.' + i, 'oben', n.t, '', n.t, n.t, {notiz: i, weg: true, nkey: n.am || n.t}); });
-    if (mitRegeln && (ctx.bausteine || []).length) add('grundsaetze', 'grund', 'Regeln', 'file', P.rules(ctx.bausteine).replace(/^## /gm, '## Regel: '), 'Eure Regeln stehen ganz im Prompt, weil du ohne Claude-Projekt arbeitest.');
-    return out;
+  P.vorschlaege = function (p) {
+    var d = p.daten || {}, w = (Array.isArray(d['bauen.weiter']) ? d['bauen.weiter'] : []).slice(0, 3);
+    if (!w.length && val(d, 'bauen.naechstes')) w = [{titel: val(d, 'bauen.naechstes')}];
+    return w.map(function (x) { return {titel: String(x.titel).replace(/\.$/, ''), fertig: String(x.fertig || '').replace(/\.$/, '')}; });
   };
-  /* opts: {text, ziel, karte, mitRegeln, wahl: {stein: false}}; ctx: {entscheidungen, bausteine}
-     Oben steht, was heute dran ist. Darunter nur, was Claude dafür wissen muss. */
+  P.arten = function (p) { return (M.phase(p.phase) || {}).arten || []; };
+  P.art = function (p, satz) { return P.arten(p).filter(function (a) { return a.satz === satz; })[0] || null; };
+  /* Was gerade in den Lücken steht. Ab „Bauen“ ist der Satz vorausgefüllt: kopieren reicht. */
+  P.werte = function (p) {
+    var d = p.daten || {}, w = {}, no = Array.isArray(d['projekt.notizen']) ? d['projekt.notizen'] : [];
+    w.achte = WB.merkmale(p).map(function (x) { return {k: x.m.satz, p: x.zeile, merkmal: x.m.key, offen: x.offen}; }).concat((d['projekt.achte'] || []).map(function (t) { return {k: t, p: t, eigen: true}; }));
+    if (M.phaseIndex(p.phase) < 2) {
+      ['wer', 'was', 'heute', 'klappt', 'ohne'].forEach(function (k) { w[k] = val(d, 'klaeren.' + M.luecken[k].feld).replace(/\.$/, ''); });
+      w.dazu = val(d, 'idee.idee') ? [{k: val(d, 'idee.idee'), p: val(d, 'idee.idee'), idee: true}] : []; return w;
+    }
+    var s = d['projekt.satz'] || {}, arten = P.arten(p), v = P.vorschlaege(p), erste = !v.length && !val(d, 'bauen.stand'), a = arten[0];
+    if (p.phase === 'einsatz' && d['einsatz.review'] && new Date(d['einsatz.review']) <= new Date()) a = arten[2];
+    if (p.phase === 'erproben' && !no.length && v.length) a = arten[2];
+    w.art = s.art != null ? s.art : a.satz; a = P.art(p, w.art);
+    var vor = a && s.art == null ? (a.vorschlaege ? (v.length ? v[0].titel : erste ? M.ersteVersion[0] : '') : a.wahl[0][0]) : '';
+    w.was = s.was != null ? s.was : vor;
+    var tr = v.filter(function (x) { return x.titel === w.was; })[0];
+    w.klappt = s.klappt != null ? s.klappt : tr ? tr.fertig : w.was === M.ersteVersion[0] ? M.ziele[3][0] : (a && a.klappt) || '';
+    w.dazu = no.map(function (n, i) { return {k: n.t, p: M.lang(n.t, [(M.phase(p.phase) || {}).dazu]), notiz: i}; });
+    return w;
+  };
+  /* Auswahl zu einer Lücke: {k: kurz im Satz, p: was in den Prompt kommt, von: 'Claude' | 'Notiz', …} */
+  P.wahl = function (p, key, w) {
+    w = w || P.werte(p); var g = M.luecken[key], ab = M.phaseIndex(p.phase) >= 2, ph = M.phase(p.phase), d = p.daten || {}, a = ab && P.art(p, w.art), out = [];
+    function auf(l) { (l || []).forEach(function (x) { if (!out.some(function (o) { return o.k === x[0]; })) out.push({k: x[0], p: x[1]}); }); }
+    if (key === 'art') return P.arten(p).map(function (x) { return {k: x.satz, p: x.regel}; });
+    if (key === 'achte') return WB.method.merkmale.filter(function (m) { return M.flags(d).indexOf(m.key) < 0; }).map(function (m) { return {k: m.satz, p: m.offen, merkmal: m.key, icon: m.icon}; });
+    if (key === 'dazu') { auf(ph.dazu); return out.filter(function (o) { return !w.dazu.some(function (x) { return x.k === o.k; }); }); }
+    if (key === 'was' && ab) {
+      if (a && a.vorschlaege) P.vorschlaege(p).forEach(function (x) { out.push({k: x.titel, p: x.fertig ? 'Es klappt, wenn ' + x.fertig : x.titel, von: 'Claude'}); });
+      if (a && a.vorschlaege && !val(d, 'bauen.stand')) auf([M.ersteVersion]);
+      if (a && a.notizen) (d['projekt.notizen'] || []).slice(0, 3).forEach(function (n) { out.push({k: n.t, p: M.lang(n.t, [ph.dazu]), von: 'Notiz'}); });
+      auf(a && a.wahl); return out;
+    }
+    if (key === 'klappt' && ab) {
+      var tr = P.vorschlaege(p).filter(function (x) { return x.titel === w.was && x.fertig; })[0]; if (tr) out.push({k: tr.fertig, p: tr.fertig, von: 'Claude'});
+      if (a && a.klappt) auf([[a.klappt, M.lang(a.klappt, [M.ziele, g.wahl])]]);
+      if (val(d, 'klaeren.fertig') && !out.some(function (o) { return o.k === val(d, 'klaeren.fertig'); })) out.push({k: val(d, 'klaeren.fertig'), p: P.lang('klappt', val(d, 'klaeren.fertig')), von: 'Beschreibung'});
+    }
+    auf(g.wahl); return out;
+  };
+  P.lang = function (key, t, p, w) {
+    var a = p && w && P.art(p, w.art);
+    return M.lang(t, key === 'klappt' ? [M.luecken.klappt.wahl, M.ziele] : key === 'was' ? [p && M.phaseIndex(p.phase) >= 2 ? [M.ersteVersion].concat((a && a.wahl) || [], (a && a.notizen && (M.phase(p.phase) || {}).dazu) || []) : M.luecken.was.wahl] : [M.luecken[key].wahl]);
+  };
+  P.steckbrief = function (d) {
+    var zu = {fuerwen: 'wer', bedarfe: 'was', problem: 'heute', fertig: 'klappt', nicht: 'ohne'};
+    return M.steckbrief.map(function (f) { var v = val(d, 'klaeren.' + f.key); return v ? f.label + ': ' + punkt(P.lang(zu[f.key], v).replace(/\s*\n+\s*/g, ' / ')) : ''; }).filter(Boolean).concat(val(d, 'klaeren.abweichungen') ? ['Technik: ' + punkt(val(d, 'klaeren.abweichungen'))] : []).join('\n');
+  };
+  function punkt(t) { t = String(t || '').trim(); return /[.!?…“]$/.test(t) ? t : t + '.'; }
+  /* opts: {werte, bitte, mitRegeln}; ctx: {entscheidungen, bausteine}
+     Gibt den Prompt in Teilen zurück: q = aus welcher Lücke, auto = kommt von selbst dazu. Reihenfolge wie im Satz. */
   P.build = function (p, opts, ctx) {
     opts = opts || {}; ctx = ctx || {};
-    var ph = M.phase(p.phase) || M.phases[0], ab = M.phaseIndex(p.phase) >= 2, w = opts.wahl || {}, k = P.karte(p, opts.karte), st = P.steine(p, ctx, opts.mitRegeln), text = k.gross ? String(opts.text || '').trim() : '', L = [];
-    var ziel = ab ? String(opts.ziel != null ? opts.ziel : k.fertig || '').trim() : val(p.daten || {}, 'klaeren.fertig');
-    st.forEach(function (x) { x.drin = !!x.text && (w[x.nkey || x.key] == null ? !x.aus : !!w[x.nkey || x.key]); });
-    function drin(f) { return st.filter(function (x) { return x.drin && f(x); }); }
-    function eins(key) { return drin(function (x) { return x.key === key; }).map(function (x) { return x.text; })[0] || ''; }
-    L.push('# ' + p.titel + ' · ' + ph.label + (p.version ? ' · v' + p.version : ''));
-    var heute = k.vorschlag ? k.label + '.' : k.auftrag;
-    if (heute || !text) L.push('Heute: ' + (heute + (k.gross && !text && k.leer ? (heute ? ' ' : '') + k.leer : '')));
-    if (text) L.push(heute ? (ab ? text : 'Mein Text:\n' + text) : 'Heute: ' + text);
-    if (ab && ziel) L.push('Klappt, wenn: ' + ziel.replace(/^(klappt|fertig),? wenn:?\s*/i, ''));
-    var rest = [eins('datei'), ab ? eins('steckbrief') : (function () { var sb = P.steckbrief(p.daten || {}); return sb ? '## Bisherige Beschreibung\n' + sb : ''; })(), eins('stand'), eins('entscheidungen')];
-    var no = drin(function (x) { return x.reihe === 'oben'; }); if (no.length) rest.push((k.key === 'feedback' ? 'Rückmeldungen' : 'Außerdem, wenn es zu heute passt') + ':\n' + no.map(function (x) { return '- ' + x.text; }).join('\n'));
-    var me = drin(function (x) { return x.merkmal; }); if (me.length) rest.push('Wichtig: ' + me.map(function (x) { return x.text; }).join('. ') + '.');
-    rest.push(eins('pruefen')); rest = rest.filter(Boolean); if (rest.length) L.push('', rest.join('\n'));
-    if (!ab) { var fehlt = WB.missing(p); if (fehlt.length && fehlt.length < 4) L.push('Das fehlt noch: ' + fehlt.map(function (f) { return f.frage; }).join(' ')); }
-    L.push('', eins('grundsaetze') || 'Es gelten die Regeln aus dem Claude-Projekt „Werkbank“.');
-    var out = L.join('\n') + '\n';
-    return {text: out, chars: out.length, steine: st, karte: k, karten: P.karten(p), ziel: ziel, ab: ab, worte: (heute + ' ' + text).trim().split(/\s+/).filter(Boolean).length, eigen: text.split(/\s+/).filter(Boolean).length};
+    var ph = M.phase(p.phase) || M.phases[0], ab = M.phaseIndex(p.phase) >= 2, d = p.daten || {}, w = opts.werte || P.werte(p), T = [], repo = val(d, 'bauen.repo');
+    function neu(q, t, x) { if (t) T.push(Object.assign({q: q, t: t}, x || {})); }
+    function lang(k) { return P.lang(k, w[k], p, w); }
+    var achte = function () { if (w.achte.length) neu('achte', 'Wichtig: ' + w.achte.map(function (x) { return punkt(x.p); }).join(' ')); };
+    neu('auto', '# ' + p.titel + ' · ' + ph.label + (p.version ? ' · v' + p.version : ''), {kopf: true});
+    if (!ab) {
+      neu('auto', opts.bitte ? opts.bitte.auftrag : ph.auftrag);
+      neu('wer', w.wer && 'Für wen: ' + punkt(lang('wer'))); neu('was', w.was && 'Was: ' + punkt(lang('was'))); neu('heute', w.heute && 'Bisher: ' + punkt(lang('heute')));
+      neu('klappt', w.klappt && 'Es klappt, wenn: ' + punkt(lang('klappt'))); achte(); neu('ohne', w.ohne && 'Erst mal ohne: ' + punkt(lang('ohne')));
+      if (w.dazu.length) neu('dazu', 'Außerdem: ' + w.dazu.map(function (x) { return x.p; }).join(' '));
+      var f = ['wer', 'was', 'heute', 'klappt'].filter(function (k) { return !w[k]; }); if (f.length) neu('auto', f.length === 4 && !w.dazu.length ? 'Frag mich, was ich vorhabe.' : 'Das fehlt noch: ' + f.map(function (k) { return M.luecken[k].frage; }).join(' '));
+    } else {
+      var a = P.art(p, w.art), no = w.dazu.filter(function (x) { return x.k !== w.was; }), dazu = function () { if (no.length) neu('dazu', (ph.key === 'erproben' ? 'Den Leuten fiel auf:' : 'Denk auch an (wenn es zu heute passt):') + '\n' + no.map(function (x) { return '- ' + x.p; }).join('\n')); };
+      if (ph.key === 'erproben') dazu();
+      neu('was', 'Heute ' + (w.art || 'machen wir') + ': ' + (w.was ? punkt(lang('was')) : 'Frag mich, was genau.')); if (a) neu('art', a.regel);
+      neu('klappt', w.klappt && 'Es klappt, wenn: ' + punkt(lang('klappt'))); achte(); if (ph.key !== 'erproben') dazu();
+      if (repo && d['projekt.datei']) neu('auto', 'Zuerst lesen: PROJEKT.md in ' + repo);
+      else { var sb = P.steckbrief(d); neu('auto', sb && '## Beschreibung\n' + sb + (repo ? '\nLeg daraus PROJEKT.md in ' + repo + ' an.' : '')); var en = (ctx.entscheidungen || []).slice().sort(function (x, y) { return new Date(y.erstellt) - new Date(x.erstellt); }).slice(0, 5).map(function (e) { return e.titel; }).join(' · '); neu('auto', en && 'Entschieden: ' + en); }
+      neu('auto', val(d, 'bauen.stand') && 'Stand: ' + val(d, 'bauen.stand'));
+      var pr = WB.laufzettel(p).filter(function (i) { return !i.done && !i.mensch; }); neu('auto', pr.length && 'Bitte mitprüfen: ' + pr.map(function (i) { return i.kurz; }).join(', ') + '.');
+    }
+    neu('auto', opts.mitRegeln && (ctx.bausteine || []).length ? P.rules(ctx.bausteine).replace(/^## /gm, '## Regel: ') : 'Es gelten die Regeln aus dem Claude-Projekt „Werkbank“.');
+    var out = T.map(function (x) { return x.t; }).join('\n') + '\n';
+    return {text: out, chars: out.length, teile: T, werte: w, ab: ab, name: opts.bitte ? opts.bitte.label : ab ? ('Heute ' + w.art + ' ' + w.was).trim() : 'Lücken füllen'};
   };
   P.abschluss = function () { return 'Feierabend. Antworte nur mit diesem Block:\n' + M.abschluss; };
   /* Titel aus dem ersten Satz, bis Claude einen besseren vorschlägt */
   WB.titelAus = function (t) {
-    var x = String(t || '').trim().split(/[.!?\n:–]/)[0].replace(/^(ich|wir)\s+(möchte[n]?|hätte[n]?|brauche[n]?|will|wollen|bräuchte[n]?)\s+(gern[e]?\s+)?((eine?[nrms]?|die|der|das|den)\s+)?/i, '').trim(), w = x.split(/\s+/).slice(0, 5).join(' ').replace(/[,;]$/, '');
+    var x = String(t || '').trim().split(/[.!?\n:–]/)[0].replace(/^(ich|wir)\s+(möchte[n]?|hätte[n]?|brauche[n]?|will|wollen|bräuchte[n]?)\s+(gern[e]?\s+)?/i, '').replace(/^(eine?[nrms]?|die|der|das|den)\s+/i, '').trim(), w = x.split(/\s+/).slice(0, 5).join(' ').replace(/[,;]$/, '');
     w = w || 'Neue Idee'; return U.trunc(w.charAt(0).toUpperCase() + w.slice(1), 60);
   };
 
@@ -522,14 +551,14 @@
     });
     out.notizen = [];
     (Array.isArray(j.erledigt) ? j.erledigt : []).forEach(function (k) {
-      var nn = function (x) { return String(x).toLowerCase().replace(/[^a-z0-9äöüß]+/g, ' ').trim(); }, kn = nn(k), treffer = kn.length > 5 && (d['projekt.notizen'] || []).filter(function (n) { var t = nn(n.t); return t === kn || (kn.length > 11 && t.indexOf(kn) === 0) || (t.length > 11 && kn.indexOf(t) === 0); })[0];
+      var nn = function (x) { return String(x).toLowerCase().replace(/[^a-z0-9äöüß]+/g, ' ').trim(); }, kn = nn(k), treffer = kn.length > 5 && (d['projekt.notizen'] || []).filter(function (n) { var t = nn(n.t), l = nn(M.lang(n.t, [(M.phase(p.phase) || {}).dazu])); return l === kn || t === kn || (kn.length > 11 && t.indexOf(kn) === 0) || (t.length > 11 && kn.indexOf(t) === 0); })[0];
       if (treffer) { if (out.notizen.indexOf(treffer.t) < 0) out.notizen.push(treffer.t); return; }
       k = String(k).trim().toLowerCase(); var hit = null;
       ['pilot', 'live'].forEach(function (g) { M.gateItems(g, d).forEach(function (i) { if (!hit && (i.key === k || i.label.toLowerCase() === k || i.kurz.toLowerCase() === k)) hit = {gate: g, key: i.key, label: i.label, mensch: !!i.mensch}; }); });
       if (hit && !((d['gate.' + hit.gate] || {})[hit.key])) out.erledigt.push(hit); else if (!hit) out.warnings.push('Nicht zugeordnet: „' + U.trunc(String(k), 80) + '“.');
     });
     var f = Object.assign({}, j.felder || {}), sb = Object.assign({}, j.steckbrief || {}, b);
-    M.steckbrief.forEach(function (x) { var v = sb[x.kurz] || sb[x.key]; if (!leer(v)) f[x.key] = v; });
+    M.steckbrief.forEach(function (x) { var v = sb[x.kurz] || sb[x.key] || sb[x.alt]; if (!leer(v)) f[x.key] = v; });
     Object.keys(f).forEach(function (k) {
       var key = k.indexOf('.') < 0 ? 'klaeren.' + k : k, fd = M.field(key);
       if (!fd || fd.type === 'multi' || fd.type === 'gate') { out.warnings.push('Feld „' + k + '“ übersprungen.'); return; }

@@ -10,7 +10,7 @@
       var r = MAP[key].to(model); r.Id = ++seq; r.Created = created || ago(30); r.Modified = modified || r.Created;
       r.AuthorName = authorId === 1 ? 'Demo-Nutzer*in' : 'Jana Becker'; r.AuthorId = authorId || 2; r.etag = '"1"'; return r;
     }
-    var db = {v: 5, seq: 0, projekte: [], entscheidungen: [], sessions: [], bausteine: [], ideen: [], portfolio: []};
+    var db = {v: 6, seq: 0, projekte: [], entscheidungen: [], sessions: [], bausteine: [], ideen: [], portfolio: []};
     M.bausteine.forEach(function (b) { db.bausteine.push(row('bausteine', WB.setup.defaultBaustein(b.key), ago(60))); });
 
     /* Bilder: Karte, Mediathek, Postfach und Trainings zeigen die echten Apps, Presseschau und Medienresonanz die Klar-Vorlagen, der Dienstplan ist gezeichnet. */
@@ -30,16 +30,16 @@
         'portal.sichtbar': true, 'portal.text': 'Wer wie oft über uns berichtet.'}},
       {titel: 'Diversity-Trainings', phase: 'einsatz', version: '1.0', kurz: 'Termine finden und sich anmelden.', verantwortlich: 'Mo Okafor', age: 90, mod: 9, daten: {
         'klaeren.fertig': 'niemand mehr per Mail nach freien Plätzen fragt', 'bauen.stand': 'Anmeldung, Warteliste und Teilnehmerliste laufen.', 'projekt.notizen': [{t: 'Warteliste rückt nicht automatisch nach'}],
-        'klaeren.problem': 'Anmeldungen per Mail, Plätze doppelt vergeben.', 'klaeren.fuerwen': 'Mitarbeitende und Führungskräfte', 'klaeren.bedarfe': '29 Termine, je 16 Plätze.', 'klaeren.besonderheiten': ['personendaten', 'aussen'], 'projekt.bild': 'demo/t-div.jpg',
+        'klaeren.problem': 'läuft alles per Mail', 'klaeren.fuerwen': 'Mitarbeitende und Führungskräfte', 'klaeren.bedarfe': 'eine Anmeldung', 'klaeren.besonderheiten': ['personendaten', 'aussen'], 'projekt.bild': 'demo/t-div.jpg',
         'gate.pilot': {demo: true, rechte: true, kdg: true, aussen: true}, 'gate.live': ALLE,
         'einsatz.betreut': 'Mo Okafor', 'einsatz.review': ago(2).slice(0, 10),
         'portal.sichtbar': true, 'portal.text': 'Termine finden und sich anmelden.'}},
       {titel: 'Info-Postfach', phase: 'bauen', version: '0.4', kurz: 'Anfragen an info@ sortieren und schneller beantworten.', verantwortlich: 'Mo Okafor', age: 40, mod: 0, daten: {
         'klaeren.fertig': '50 Mails in zehn Minuten sortiert sind', 'klaeren.nicht': 'Antworten, die KI selbst schreibt', 'projekt.datei': true,
-        'bauen.weiter': [{titel: 'Weiterleitung an Dienststellen', fertig: 'eine Mail in zwei Klicks bei der richtigen Stelle liegt'}, {titel: 'Standardantworten bearbeiten', fertig: 'das Team Texte in der Verwaltung selbst ändert'}, {titel: 'Ansicht „Meine Tickets“', fertig: 'jede Person nur ihre offenen Tickets sieht'}],
+        'bauen.weiter': [{titel: 'die Weiterleitung an Dienststellen', fertig: 'eine Mail in zwei Klicks bei der richtigen Stelle liegt'}, {titel: 'Standardantworten zum Bearbeiten', fertig: 'das Team Texte in der Verwaltung selbst ändert'}, {titel: 'die Ansicht „Meine Tickets“', fertig: 'jede Person nur ihre offenen Tickets sieht'}],
         'projekt.notizen': [{t: 'Rechnungen rutschen manchmal in „Akut“'}],
-        'klaeren.problem': 'Das Team prüft info@ von Hand. Dringende Anfragen von Hilfesuchenden gehen zwischen Rechnungen und Werbung unter.', 'klaeren.fuerwen': 'Team Kommunikation (3 Personen)',
-        'klaeren.bedarfe': 'Rund 50 Mails am Tag. Dringendes am selben Tag sichtbar, Hilfesuchende bekommen sofort Beratungsstellen. Keine zusätzlichen Lizenzen.',
+        'klaeren.problem': 'gehen dringende Anfragen zwischen Rechnungen und Werbung unter', 'klaeren.fuerwen': 'das Team Kommunikation',
+        'klaeren.bedarfe': 'ein Postfach mit Fächern statt einer langen Liste',
         'klaeren.besonderheiten': ['personendaten', 'aussen', 'kosten', 'ki'], 'projekt.bild': 'demo/t-info.jpg', 'klaeren.abweichungen': 'Power Automate mit AI Builder sortiert die Eingänge.',
         'bauen.stand': 'Kanban mit Bereichen und „Heute erledigt“, Ticket-Ansicht mit Standardantworten, KI-Schalter in der Verwaltung. Flow liest das Postfach.',
         'bauen.naechstes': 'Weiterleitung an Dienststellen mit Adressen aus dem Bistumsexplorer.', 'bauen.repo': 'https://github.com/ElSchmoko/info-postfach', 'bauen.testsite': 'https://beispiel.sharepoint.com/sites/test',
@@ -47,24 +47,24 @@
         'portal.sichtbar': true, 'portal.text': 'Anfragen an info@ schneller beantworten.'}},
       {titel: 'Bistumsexplorer', phase: 'erproben', version: '0.9', kurz: 'Alle Dienststellen auf einer Karte.', verantwortlich: 'Jana Becker', age: 70, mod: 2, daten: {
         'klaeren.fertig': 'jede Dienststelle in drei Klicks gefunden ist', 'projekt.datei': true,
-        'bauen.weiter': [{titel: 'Brandenburg und Vorpommern importieren', fertig: 'alle Dienststellen auf der Karte sind'}, {titel: 'Suche nach Angebot', fertig: '„Schuldnerberatung“ die richtigen Orte zeigt'}],
+        'bauen.weiter': [{titel: 'den Import für Brandenburg und Vorpommern', fertig: 'alle Dienststellen auf der Karte sind'}, {titel: 'die Suche nach Angeboten', fertig: '„Schuldnerberatung“ die richtigen Orte zeigt'}],
         'projekt.notizen': [{t: '„Wo finde ich meine Dienststelle?“ – Suche übersehen'}, {t: 'Karte lädt am Handy langsam'}, {t: 'Kolleg*innen wollen Öffnungszeiten'}],
-        'klaeren.problem': 'Dienststellen findet man nur über lange Listen.', 'klaeren.fuerwen': 'Mitarbeitende, später Öffentlichkeit', 'klaeren.bedarfe': 'Über 200 Standorte, filterbar nach rund 20 Kategorien.', 'klaeren.besonderheiten': ['oeffentlich', 'mobil'], 'projekt.bild': 'demo/t-map.jpg',
+        'klaeren.problem': 'findet man Dienststellen nur über lange Listen', 'klaeren.fuerwen': 'alle Mitarbeitenden', 'klaeren.bedarfe': 'eine Karte mit allen Dienststellen', 'klaeren.besonderheiten': ['oeffentlich', 'mobil'], 'projekt.bild': 'demo/t-map.jpg',
         'bauen.stand': 'Berliner Standorte live, Verwaltung nur für Berechtigte.', 'bauen.naechstes': 'Brandenburg und Vorpommern importieren.', 'bauen.repo': 'https://github.com/ElSchmoko/Map',
         'gate.pilot': {demo: true, rechte: true}, 'gate.live': {webpart: true, mobil: true, zustaende: true, git: true},
         'portal.sichtbar': true, 'portal.text': 'Alle Dienststellen auf einer Karte.'}},
       {titel: 'Mediathek', phase: 'erproben', version: '0.7', kurz: 'Fotos und Videos an einem Ort finden.', verantwortlich: 'Jana Becker', age: 50, mod: 4, daten: {
         'klaeren.fertig': 'niemand mehr nach Fotos fragt',
-        'klaeren.problem': 'Fotos liegen in Ordnern, Mails und auf Handys.', 'klaeren.fuerwen': 'Kommunikation, Dienste', 'klaeren.bedarfe': 'Hochladen vom Handy, Alben, Rechte am Bild.', 'klaeren.besonderheiten': ['personendaten', 'bestand', 'mobil'], 'projekt.bild': 'demo/t-med.jpg',
-        'bauen.stand': 'Alben und Hochladen vom Handy laufen.', 'bauen.naechstes': 'Alben teilen.', 'gate.pilot': {demo: true, rechte: true, kdg: true, bestand: true}, 'gate.live': {git: true, mobil: true},
+        'klaeren.problem': 'liegen Fotos in Ordnern, Mails und auf Handys', 'klaeren.fuerwen': 'Kommunikation und Dienste', 'klaeren.bedarfe': 'Alben für Fotos und Videos', 'klaeren.besonderheiten': ['personendaten', 'bestand', 'mobil'], 'projekt.bild': 'demo/t-med.jpg',
+        'bauen.stand': 'Alben und Hochladen vom Handy laufen.', 'bauen.naechstes': 'das Teilen von Alben', 'gate.pilot': {demo: true, rechte: true, kdg: true, bestand: true}, 'gate.live': {git: true, mobil: true},
         'portal.sichtbar': true, 'portal.text': 'Fotos und Videos an einem Ort.'}},
       {titel: 'Dienstplan Kältebus', phase: 'bauen', version: '0.2', kurz: 'Schichten planen und tauschen.', verantwortlich: 'Mo Okafor', age: 18, mod: 1, daten: {
         'klaeren.fertig': 'ein Tausch ohne Anruf klappt', 'bauen.weiter': [{titel: '„Meine Schichten“ fürs Handy', fertig: 'die nächste Schicht ohne Scrollen sichtbar ist'}],
-        'klaeren.problem': 'Schichten werden per Excel und Messenger getauscht; Lücken fallen zu spät auf.', 'klaeren.fuerwen': 'Ehrenamtliche und Hauptamtliche im Kältebus', 'klaeren.bedarfe': 'Lücken 48 Stunden vorher sehen, Schichten selbst tauschen.', 'klaeren.besonderheiten': ['personendaten', 'mobil'], 'projekt.bild': 'demo/t-dienst.jpg',
+        'klaeren.problem': 'fallen Lücken zu spät auf', 'klaeren.fuerwen': 'Haupt- und Ehrenamtliche im Kältebus', 'klaeren.bedarfe': 'einen Plan mit Schichttausch', 'klaeren.besonderheiten': ['personendaten', 'mobil'], 'projekt.bild': 'demo/t-dienst.jpg',
         'bauen.stand': 'Wochenraster mit Demo-Daten, Tausch per Klick.', 'bauen.naechstes': 'Ansicht „Meine Schichten“ fürs Handy.',
         'portal.sichtbar': true, 'portal.text': 'Schichten planen und tauschen.'}},
       {titel: 'Regelwerk Steuern', phase: 'klaeren', kurz: 'Regeln finden statt Dokumente suchen.', verantwortlich: 'Jana Becker', age: 25, mod: 6, daten: {
-        'klaeren.problem': 'Regeln stecken in Word-Dokumenten; niemand weiß, welche Fassung gilt.', 'klaeren.fuerwen': 'Stabsstelle Steuern, Gesellschaften', 'klaeren.besonderheiten': ['extern', 'bestand']}},
+        'klaeren.problem': 'findet man nichts', 'klaeren.fuerwen': 'die Stabsstelle Steuern und unsere Gesellschaften', 'klaeren.besonderheiten': ['extern', 'bestand']}},
       {titel: 'Raumbuchung', phase: 'idee', kurz: 'Räume buchen ohne Mail-Pingpong.', verantwortlich: '', age: 3, mod: 3, daten: {
         'idee.idee': 'Räume in der Residenzstraße sind über Outlook nur teilweise buchbar.'}}
     ];
