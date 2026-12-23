@@ -1,0 +1,87 @@
+/*! Werkbank – Demo-Daten 3.0. Nur für Vorschau und Demo-Modus. Personen und Inhalte sind ausgedacht. */
+(function (W) {
+  'use strict';
+  var WB = W.WB = W.WB || {};
+
+  WB.demoSeed = function () {
+    var M = WB.method, MAP = WB.map, now = new Date(), seq = 0;
+    function ago(days, h) { var d = new Date(now); d.setDate(d.getDate() - days); d.setHours(h == null ? 10 : h, (days * 17) % 60, 0, 0); return d.toISOString(); }
+    function row(key, model, created, modified, authorId) {
+      var r = MAP[key].to(model); r.Id = ++seq; r.Created = created || ago(30); r.Modified = modified || r.Created;
+      r.AuthorName = authorId === 1 ? 'Demo-Nutzer*in' : 'Jana Becker'; r.AuthorId = authorId || 2; r.etag = '"1"'; return r;
+    }
+    var db = {v: 3, seq: 0, projekte: [], entscheidungen: [], sessions: [], bausteine: [], ideen: [], portfolio: []};
+    M.bausteine.forEach(function (b) { db.bausteine.push(row('bausteine', WB.setup.defaultBaustein(b.key), ago(60))); });
+
+    /* Bilder: Karte, Mediathek, Postfach und Trainings zeigen die echten Apps, Presseschau und Medienresonanz die Klar-Vorlagen, der Dienstplan ist gezeichnet. */
+    var ALLE = {webpart: true, mobil: true, zustaende: true, git: true, vieraugen: true, betrieb: true, oeffentlich: true};
+    var P = [
+      {titel: 'Presseschau', phase: 'einsatz', version: '1.2', kurz: 'Presse über uns, jeden Monat als Magazin.', verantwortlich: 'Jana Becker', age: 120, mod: 3, daten: {
+        'klaeren.problem': 'Presseberichte landen verstreut in Mails; niemand sieht, was im Monat über uns berichtet wurde.', 'klaeren.fuerwen': 'Kommunikation, Vorstand, Leitungen', 'klaeren.bedarfe': 'Monatlicher Überblick für Leitungsrunden, automatisch gesammelt, ohne KI-Kosten.', 'klaeren.besonderheiten': ['bestand'], 'projekt.bild': 'demo/t-presse.jpg',
+        'bauen.repo': 'https://github.com/ElSchmoko/presseschau', 'bauen.stand': 'Archiv der manuellen Liste eingebunden.',
+        'gate.pilot': {demo: true, rechte: true, bestand: true}, 'gate.live': ALLE,
+        'einsatz.betreut': 'Jana Becker', 'einsatz.aenderungen': '1.2 – Archiv eingebunden\n1.1 – Caritas-Netzwerk als eigener Bereich\n1.0 – Start', 'einsatz.review': ago(-20).slice(0, 10),
+        'portal.sichtbar': true, 'portal.text': 'Presse über uns, jeden Monat als Magazin.'}},
+      {titel: 'Medienresonanz', phase: 'einsatz', version: '2.0', kurz: 'Zahlen dazu, wer wie oft über uns berichtet.', verantwortlich: 'Jana Becker', age: 80, mod: 5, daten: {
+        'klaeren.problem': 'Reichweite wurde von Hand gezählt.', 'klaeren.fuerwen': 'Kommunikation, Vorstand', 'klaeren.bedarfe': 'Zahlen pro Monat, nach Gattung und Thema.', 'klaeren.besonderheiten': ['kosten', 'ki', 'bestand'], 'projekt.bild': 'demo/t-reso.jpg',
+        'gate.pilot': {demo: true, rechte: true, bestand: true, kosten: true, ki: true}, 'gate.live': ALLE, 'einsatz.betreut': 'Jana Becker', 'einsatz.review': ago(-34).slice(0, 10),
+        'portal.sichtbar': true, 'portal.text': 'Wer wie oft über uns berichtet.'}},
+      {titel: 'Diversity-Trainings', phase: 'einsatz', version: '1.0', kurz: 'Termine finden und sich anmelden.', verantwortlich: 'Mo Okafor', age: 90, mod: 9, daten: {
+        'klaeren.problem': 'Anmeldungen per Mail, Plätze doppelt vergeben.', 'klaeren.fuerwen': 'Mitarbeitende und Führungskräfte', 'klaeren.bedarfe': '29 Termine, je 16 Plätze.', 'klaeren.besonderheiten': ['personendaten', 'aussen'], 'projekt.bild': 'demo/t-div.jpg',
+        'gate.pilot': {demo: true, rechte: true, kdg: true, aussen: true}, 'gate.live': ALLE,
+        'einsatz.betreut': 'Mo Okafor', 'einsatz.review': ago(2).slice(0, 10),
+        'portal.sichtbar': true, 'portal.text': 'Termine finden und sich anmelden.'}},
+      {titel: 'Info-Postfach', phase: 'bauen', version: '0.4', kurz: 'Anfragen an info@ sortieren und schneller beantworten.', verantwortlich: 'Mo Okafor', age: 40, mod: 0, daten: {
+        'klaeren.problem': 'Das Team prüft info@ von Hand. Dringende Anfragen von Hilfesuchenden gehen zwischen Rechnungen und Werbung unter.', 'klaeren.fuerwen': 'Team Kommunikation (3 Personen)',
+        'klaeren.bedarfe': 'Rund 50 Mails am Tag. Dringendes am selben Tag sichtbar, Hilfesuchende bekommen sofort Beratungsstellen. Keine zusätzlichen Lizenzen.',
+        'klaeren.besonderheiten': ['personendaten', 'aussen', 'kosten', 'ki'], 'projekt.bild': 'demo/t-info.jpg', 'klaeren.abweichungen': 'Power Automate mit AI Builder sortiert die Eingänge.',
+        'bauen.stand': 'Kanban mit Bereichen und „Heute erledigt“, Ticket-Ansicht mit Standardantworten, KI-Schalter in der Verwaltung. Flow liest das Postfach.',
+        'bauen.naechstes': 'Weiterleitung an Dienststellen mit Adressen aus dem Bistumsexplorer.', 'bauen.repo': 'https://github.com/ElSchmoko/info-postfach', 'bauen.testsite': 'https://beispiel.sharepoint.com/sites/test',
+        'gate.pilot': {demo: true, rechte: true, ki: true, kosten: true},
+        'portal.sichtbar': true, 'portal.text': 'Anfragen an info@ schneller beantworten.'}},
+      {titel: 'Bistumsexplorer', phase: 'bauen', version: '0.9', kurz: 'Alle Dienststellen auf einer Karte.', verantwortlich: 'Jana Becker', age: 70, mod: 2, daten: {
+        'klaeren.problem': 'Dienststellen findet man nur über lange Listen.', 'klaeren.fuerwen': 'Mitarbeitende, später Öffentlichkeit', 'klaeren.bedarfe': 'Über 200 Standorte, filterbar nach rund 20 Kategorien.', 'klaeren.besonderheiten': ['oeffentlich', 'mobil'], 'projekt.bild': 'demo/t-map.jpg',
+        'bauen.stand': 'Berliner Standorte live, Verwaltung nur für Berechtigte.', 'bauen.naechstes': 'Brandenburg und Vorpommern importieren.', 'bauen.repo': 'https://github.com/ElSchmoko/Map',
+        'gate.pilot': {demo: true, rechte: true}, 'gate.live': {webpart: true, mobil: true, zustaende: true, git: true},
+        'portal.sichtbar': true, 'portal.text': 'Alle Dienststellen auf einer Karte.'}},
+      {titel: 'Mediathek', phase: 'bauen', version: '0.7', kurz: 'Fotos und Videos an einem Ort finden.', verantwortlich: 'Jana Becker', age: 50, mod: 4, daten: {
+        'klaeren.problem': 'Fotos liegen in Ordnern, Mails und auf Handys.', 'klaeren.fuerwen': 'Kommunikation, Dienste', 'klaeren.bedarfe': 'Hochladen vom Handy, Alben, Rechte am Bild.', 'klaeren.besonderheiten': ['personendaten', 'bestand', 'mobil'], 'projekt.bild': 'demo/t-med.jpg',
+        'bauen.stand': 'Alben und Hochladen vom Handy laufen.', 'bauen.naechstes': 'Alben teilen.', 'gate.pilot': {demo: true, rechte: true, kdg: true, bestand: true}, 'gate.live': {git: true},
+        'portal.sichtbar': true, 'portal.text': 'Fotos und Videos an einem Ort.'}},
+      {titel: 'Dienstplan Kältebus', phase: 'bauen', version: '0.2', kurz: 'Schichten planen und tauschen.', verantwortlich: 'Mo Okafor', age: 18, mod: 1, daten: {
+        'klaeren.problem': 'Schichten werden per Excel und Messenger getauscht; Lücken fallen zu spät auf.', 'klaeren.fuerwen': 'Ehrenamtliche und Hauptamtliche im Kältebus', 'klaeren.bedarfe': 'Lücken 48 Stunden vorher sehen, Schichten selbst tauschen.', 'klaeren.besonderheiten': ['personendaten', 'mobil'], 'projekt.bild': 'demo/t-dienst.jpg',
+        'bauen.stand': 'Wochenraster mit Demo-Daten, Tausch per Klick.', 'bauen.naechstes': 'Ansicht „Meine Schichten“ fürs Handy.',
+        'portal.sichtbar': true, 'portal.text': 'Schichten planen und tauschen.'}},
+      {titel: 'Regelwerk Steuern', phase: 'klaeren', kurz: 'Regeln finden statt Dokumente suchen.', verantwortlich: 'Jana Becker', age: 25, mod: 6, daten: {
+        'klaeren.problem': 'Regeln stecken in Word-Dokumenten; niemand weiß, welche Fassung gilt.', 'klaeren.fuerwen': 'Stabsstelle Steuern, Gesellschaften', 'klaeren.besonderheiten': ['extern', 'bestand']}},
+      {titel: 'Raumbuchung', phase: 'idee', kurz: 'Räume buchen ohne Mail-Pingpong.', verantwortlich: '', age: 3, mod: 3, daten: {
+        'idee.idee': 'Räume in der Residenzstraße sind über Outlook nur teilweise buchbar.'}}
+    ];
+    P.forEach(function (p) { p._row = row('projekte', p, ago(p.age), ago(p.mod, 15)); db.projekte.push(p._row); });
+    function pid(t) { return P.filter(function (p) { return p.titel === t; })[0]._row.Id; }
+
+    [['Info-Postfach', 'klaeren', 'KI sortiert nur, Antworten kommen aus Standardtexten', 'Günstig, kontrollierbar, läuft auch ohne KI.', 20],
+     ['Info-Postfach', 'bauen', 'Hilfesuchende bekommen automatisch Beratungsstellen', 'Sofortige Orientierung, Ticket bleibt sichtbar.', 9],
+     ['Dienstplan Kältebus', 'klaeren', 'Eigene App statt Teams-Schichten', 'Ehrenamtliche haben keine Teams-Lizenz.', 8]
+    ].forEach(function (e) { db.entscheidungen.push(row('entscheidungen', {projektId: pid(e[0]), phase: e[1], titel: e[2], begruendung: e[3], quelle: 'Session'}, ago(e[4]))); });
+
+    [['Info-Postfach', '0.3', 'Kanban und Ticket-Ansicht gebaut.', 'Listen anbinden.', 11],
+     ['Info-Postfach', '0.4', 'Listen eingerichtet, Flow liest das Postfach, KI-Schalter steht.', 'Weiterleitung an Dienststellen.', 2],
+     ['Dienstplan Kältebus', '0.2', 'Wochenraster mit Tausch per Klick.', '„Meine Schichten“ fürs Handy.', 1],
+     ['Bistumsexplorer', '0.9', 'Berlin live, Verwaltung abgesichert.', 'Brandenburg und Vorpommern importieren.', 3]
+    ].forEach(function (s) { db.sessions.push(row('sessions', {projektId: pid(s[0]), phase: 'bauen', typ: s[1], zusammenfassung: s[2], naechstes: s[3]}, ago(s[4], 14))); });
+    var counts = [3, 5, 4, 6, 2, 5, 7, 4, 8, 9, 11, 6], t = ['Presseschau', 'Bistumsexplorer', 'Diversity-Trainings'];
+    for (var m = 0; m < now.getMonth(); m++) for (var k = 0; k < counts[m]; k++) db.sessions.push(row('sessions', {projektId: pid(t[k % 3]), phase: 'bauen', typ: '', zusammenfassung: 'Session', naechstes: ''}, new Date(now.getFullYear(), m, 2 + (k * 3) % 26, 10).toISOString()));
+
+    db.ideen.push(row('ideen', {titel: 'Fahrzeugbuchung', beschreibung: 'Unterwegs sehen, ob ein Auto frei ist. Heute hängt dafür ein Papierkalender im Flur.', fuerWen: 'Pflegekräfte', bereich: 'Ambulante Pflege', kontakt: 'S. Krüger', status: 'Neu'}, ago(1, 9), ago(1, 9), 3));
+    db.ideen.push(row('ideen', {titel: 'Urlaubsübergabe', beschreibung: 'Offene Fälle weitergeben ohne lange Mails.', fuerWen: 'Beratungsdienste', bereich: 'Migrationsdienst', kontakt: 'T. Yilmaz', status: 'Gesichtet'}, ago(8), ago(4), 4));
+    db.ideen.push(row('ideen', {titel: 'Checkliste für neue Kolleg*innen', beschreibung: 'Neue fragen immer wieder dasselbe: Zugänge, Ansprechpersonen, erste Termine.', fuerWen: 'Neue Mitarbeitende', bereich: 'Personal', kontakt: 'Demo-Nutzer*in', status: 'Zurückgestellt'}, ago(12), ago(5), 1));
+
+    P.forEach(function (p) {
+      var model = MAP.projekte.from(p._row); if (!model.daten['portal.sichtbar']) return;
+      var r = row('portfolio', WB.portalEntry(model), p._row.Created, p._row.Modified); db.portfolio.push(r); p._row.WbPortalId = r.Id;
+    });
+    db.seq = seq;
+    return db;
+  };
+})(window);
