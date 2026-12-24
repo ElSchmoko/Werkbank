@@ -12,7 +12,7 @@
   function App(host) {
     this.host = host; host.classList.add('kl');
     this.s = {projekte: [], ideen: [], bausteine: [], sessions: [], q: '', person: '', archiv: false, suche: false, merk: ''};
-    this.look = K.look(host, LS.get('look', '') || C.look);
+    this.look = K.look(host, C.look);
     this.proj = null; this.pending = []; this.chain = Promise.resolve(); 
     this.pane = 'einrichtung';
   }
@@ -67,15 +67,9 @@
 
   /* ================================================================ Rahmen */
   App.prototype.top = function () {
-    var demo = this.store.mode === 'demo';
     return '<div class="kl-top"><span class="kl-kicker">Caritas Berlin<span class="kl-hide-sm"> · Digitalisierung</span></span><div class="kl-top__right">' +
-      (demo ? '<span class="kl-demo" title="' + (this.demoReason === 'eingerichtet' ? 'Die Listen fehlen noch' : 'Außerhalb von SharePoint') + '">Demo-Daten</span>' : '') +
-      this.looks() + (this.info.perms.manage ? '<a href="#wb/verwaltung">Verwaltung</a>' : '') + '</div></div>' +
-      (this.demoReason === 'eingerichtet' ? '<div class="kl-notice kl-notice--warn" style="margin-top:16px">' + I('warning') + '<span class="kl-notice__title">Noch nicht eingerichtet.</span><span class="kl-notice__text">Bis dahin siehst du Demo-Daten.</span>' + (this.info.perms.manage ? '<a class="kl-btn kl-btn--sm kl-notice__act" href="#wb/verwaltung">Einrichten</a>' : '') + '</div>' : '');
-  };
-  App.prototype.looks = function () {
-    var self = this, n = {karton: 'Karton', klar: 'Klar', papier: 'Papier'};
-    return '<span class="kl-looks" role="group" aria-label="Aussehen">' + K.looks.map(function (l) { return '<button type="button" data-act="look" data-look-set="' + l + '" aria-pressed="' + (self.look === l) + '" aria-label="' + n[l] + '" title="' + n[l] + '"><i></i></button>'; }).join('') + '</span>';
+      (this.info.perms.manage ? '<a href="#wb/verwaltung">Verwaltung</a>' : '') + '</div></div>' +
+      (this.demoReason === 'eingerichtet' ? '<div class="kl-notice kl-notice--warn" style="margin-top:16px">' + I('warning') + '<span class="kl-notice__title">Noch nicht eingerichtet.</span><span class="kl-notice__text">Bis dahin siehst du Beispiele.</span>' + (this.info.perms.manage ? '<a class="kl-btn kl-btn--sm kl-notice__act" href="#wb/verwaltung">Einrichten</a>' : '') + '</div>' : '');
   };
   App.prototype.frame = function (inner) {
     var neu = this.s.ideen.filter(function (i) { return i.status === 'Neu'; }).length, v = this.view;
@@ -88,7 +82,7 @@
       inner + this.foot() + '</div>';
   };
   App.prototype.foot = function () {
-    return '<footer class="kl-foot"><span class="kl-meta">' + (this.store.mode === 'demo' ? 'Demo-Daten in diesem Browser' : 'Listen auf ' + esc(WB.siteUrl().replace(/^https?:\/\/[^/]+/, ''))) + ' · Werkbank ' + M.version + '</span><span class="kl-meta">Stand ' + F.date(this.loadedAt || new Date(), 'time') + '</span></footer>';
+    return '<footer class="kl-foot"><span class="kl-meta">' + (this.store.mode === 'demo' ? '' : 'Listen auf ' + esc(WB.siteUrl().replace(/^https?:\/\/[^/]+/, '')) + ' · ') + 'Werkbank ' + M.version + '</span><span class="kl-meta">Stand ' + F.date(this.loadedAt || new Date(), 'time') + '</span></footer>';
   };
 
   /* ================================================================ Board */
@@ -780,7 +774,7 @@ zurueck: !ab && i > 0,
     var demo = this.store.mode === 'demo';
     return '<div class="kl-panehead"><div><h2 class="kl-h2">Daten</h2><p class="kl-intro">Hier kannst du alle Inhalte als Datei sichern.</p></div></div><div class="kl-tasks">' +
       '<div class="kl-task"><div><h3>Sicherung</h3><p>Enthält Projekte, Runden, Entscheidungen, Bausteine und Ideen.</p></div><button class="kl-btn" type="button" data-act="export">' + I('download') + 'Herunterladen</button></div>' +
-      (demo ? '<div class="kl-task"><div><h3>Demo zurücksetzen</h3><p>Gilt nur für diesen Browser.</p></div><button class="kl-btn" type="button" data-act="demo-reset">Zurücksetzen</button></div>' : '') + '</div>';
+      '</div>';
   };
 
   /* ================================================================ Ereignisse */
@@ -892,9 +886,6 @@ zurueck: !ab && i > 0,
     var p = this.proj ? this.proj.p : null, self = this;
     switch (act) {
       case 'new': return this.dlgNew();
-      case 'look':
-        this.look = K.look(this.host, el.getAttribute('data-look-set')); LS.set('look', this.look);
-        [].forEach.call(this.host.querySelectorAll('[data-look-set]'), function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-look-set') === self.look); }); return;
       case 'suche':
         this.s.suche = !this.s.suche; if (!this.s.suche) { this.s.q = ''; this.s.person = ''; this.s.archiv = false; }
         this.render(); if (this.s.suche) this.host.querySelector('[data-filter="q"]').focus(); return;
@@ -968,9 +959,6 @@ zurueck: !ab && i > 0,
         this.shareRows = null; this.redrawPane(); return this.adminLoad();
       case 'snip': return (await U.copy(this.host.querySelector('code[data-snip="' + el.getAttribute('data-snip') + '"]').textContent)) ? K.toast('Kopiert.', {type: 'ok'}) : null;
       case 'export': return U.download('werkbank-' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify(await WB.exportAll(this.store), null, 2));
-      case 'demo-reset':
-        if (!(await this.confirm({title: 'Demo zurücksetzen?', text: 'Alle Änderungen in dieser Vorschau gehen verloren.', ok: 'Zurücksetzen', danger: true}))) return;
-        this.store.reset(); await this.load(); return this.go('#wb/board');
     }
   };
 })(window);

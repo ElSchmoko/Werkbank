@@ -221,5 +221,4 @@
   .wb-fuenf,.wb-drei{grid-template-columns:minmax(0,1fr)}
   .wb-gross{grid-template-columns:minmax(0,1fr)}.wb-klein{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px 14px}.wb-klein .kl-tile__title{font-size:16px}.wb-klein .kl-tile__text{font-size:14px}
   .wb-idee{padding:20px}.wb-idee__zeile,.wb-idee__mehr{grid-template-columns:minmax(0,1fr)}.wb-idee__frage{font-size:26px}
-  .kl-top .kl-kicker{display:none}.kl-top__right{width:100%;gap:12px}.kl-top__right>.kl-demo{margin-right:auto}
 }
